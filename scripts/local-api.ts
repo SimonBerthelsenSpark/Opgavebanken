@@ -6,12 +6,21 @@
 import { createServer } from 'node:http'
 import adminStats from '../netlify/functions/admin-stats.mts'
 import generate from '../netlify/functions/generate.mts'
+import illustrate from '../netlify/functions/illustrate.mts'
+import img from '../netlify/functions/img.mts'
 import plan from '../netlify/functions/plan.mts'
 
-const routes: Record<string, (req: Request) => Promise<Response>> = { '/api/plan': plan, '/api/generate': generate, '/api/admin-stats': adminStats }
+const routes: Record<string, (req: Request) => Promise<Response>> = { '/api/plan': plan, '/api/generate': generate, '/api/admin-stats': adminStats, '/api/illustrate': illustrate }
 
 createServer(async (req, res) => {
-  const fn = routes[req.url?.split('?')[0] ?? '']
+  const path = req.url?.split('?')[0] ?? ''
+  if (path.startsWith('/api/img/')) {
+    const response = await img(new Request(`http://localhost${req.url}`), { params: { key: path.slice(9) } } as never)
+    res.writeHead(response.status, Object.fromEntries(response.headers))
+    res.end(Buffer.from(await response.arrayBuffer()))
+    return
+  }
+  const fn = routes[path]
   if (!fn) {
     res.writeHead(404).end()
     return

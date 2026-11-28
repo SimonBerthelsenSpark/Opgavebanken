@@ -16,6 +16,7 @@ import {
 import { layoutFigure } from '../shared/figure'
 import { LEVELS, levelKey, levelLabel, levelOf } from '../shared/levels'
 import { tokenizeMath } from '../shared/mathtext'
+import { useIllustrations } from './illustrations'
 import { checkTask } from '../shared/validate'
 
 /** Text with stacked fractions, powers, indices, vectors and line breaks. */
@@ -124,8 +125,11 @@ export function TaskView({
   verified?: boolean[]
 }) {
   const n = number ?? 1
+  const { on } = useIllustrations()
+  const picture = (task as { illustration?: string }).illustration
   return (
     <div className="task-view">
+      {on && picture && <img className="task-illu" src={picture} alt="" loading="lazy" />}
       {task.intro && (
         <p>
           <MathText text={task.intro} />

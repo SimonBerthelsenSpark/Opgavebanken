@@ -1,7 +1,8 @@
 import { onAuthStateChanged, sendEmailVerification, signOut, type User } from 'firebase/auth'
 import { useEffect, useState } from 'react'
 import { auth, firebaseConfigured } from './firebase'
-import { migratePrivateTasks, recordLogin, useMyProfile } from './store'
+import { IllustrationsContext, setIllustrationsEnabled } from './illustrations'
+import { migratePrivateTasks, recordLogin, setIllustrationsPref, useMyProfile } from './store'
 import { WelcomePage } from './pages/WelcomePage'
 import { StudentPage } from './pages/StudentPage'
 import { levelOf } from '../shared/levels'
@@ -73,6 +74,9 @@ function Shell({ user, path }: { user: User; path: string }) {
   const uid = user.uid
   const profile = useMyProfile(uid)
   const preferred = profile?.preferredLevel
+  const pictures = profile?.illustrations ?? true
+  setIllustrationsEnabled(pictures)
+  const illustrations = { on: pictures, toggle: () => setIllustrationsPref(uid, !pictures) }
   const admin = isAdminEmail(user.email, import.meta.env.MODE === 'e2e' || import.meta.env.VITE_USE_EMULATORS === '1')
   // everyone can see the admin overview; only admins can delete other teachers' tasks
   const tabs = [...TABS, { path: '/admin', label: 'Admin' }]
@@ -131,6 +135,20 @@ function Shell({ user, path }: { user: User; path: string }) {
             ))}
           </nav>
           <div className="user">
+            <button
+              type="button"
+              className={`btn ghost sm pic-toggle${pictures ? ' on' : ''}`}
+              aria-pressed={pictures}
+              onClick={illustrations.toggle}
+              title={pictures ? 'Illustrationer er slået til. Klik for at slå dem fra.' : 'Illustrationer er slået fra. Klik for at slå dem til.'}
+            >
+              <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
+                <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+                <circle cx="5.5" cy="6.5" r="1.5" />
+                <path d="m2 12 4-4 3 3 2-2 3 3" />
+              </svg>
+              Billeder {pictures ? 'til' : 'fra'}
+            </button>
             {preferred && (
               <a
                 href="/velkommen"
@@ -151,10 +169,12 @@ function Shell({ user, path }: { user: User; path: string }) {
           </div>
         </div>
       </header>
+      <IllustrationsContext.Provider value={illustrations}>
       <main className="page frame">
         {!user.emailVerified && user.providerData.some((p) => p.providerId === 'password') && <VerifyNotice user={user} />}
         {page}
       </main>
+      </IllustrationsContext.Provider>
     </>
   )
 }

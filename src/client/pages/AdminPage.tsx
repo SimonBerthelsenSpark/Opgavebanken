@@ -5,6 +5,7 @@ import { LEVELS, levelKey } from '../../shared/levels'
 import { adminStats, ApiError } from '../api'
 import { TaskView } from '../components'
 import { StarterTool } from '../StarterTool'
+import { IllustrationTool } from '../IllustrationTool'
 import { deleteTask, type Profile, resolveReport, useLogins, useProfiles, useReports, useTasks } from '../store'
 
 const DAY = 86_400_000
@@ -23,7 +24,7 @@ export function AdminPage({ uid, admin = false }: { uid: string; admin?: boolean
   const [showResolved, setShowResolved] = useState(false)
   const [openTask, setOpenTask] = useState<string | null>(null)
   const openCount = (reports ?? []).filter((r) => r.status === 'open').length
-  const [tab, setTab] = useState<'users' | 'logins' | 'bank' | 'reports' | 'starter'>('users')
+  const [tab, setTab] = useState<'users' | 'logins' | 'bank' | 'reports' | 'starter' | 'pictures'>('users')
 
   useEffect(() => {
     adminStats()
@@ -88,7 +89,7 @@ export function AdminPage({ uid, admin = false }: { uid: string; admin?: boolean
             ['logins', 'Logins'],
             ['bank', 'Opgavebanken'],
             ['reports', `Fejlmeldinger${openCount ? ` (${openCount})` : ''}`],
-            ...(admin ? ([['starter', 'Startopgaver']] as const) : []),
+            ...(admin ? ([['starter', 'Startopgaver'], ['pictures', 'Illustrationer']] as const) : []),
           ] as const
         ).map(([k, label]) => (
           <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>
@@ -187,6 +188,7 @@ export function AdminPage({ uid, admin = false }: { uid: string; admin?: boolean
       )}
 
       {tab === 'starter' && admin && <StarterTool uid={uid} tasks={tasks ?? []} />}
+      {tab === 'pictures' && admin && <IllustrationTool tasks={tasks ?? []} />}
 
       {tab === 'reports' && (
         <>

@@ -365,8 +365,23 @@ function nameFields(w: Writer, fields: [string, number][]) {
 }
 
 /** 1. The student sheet: no answers, no teacher notes. */
-export async function studentPdf(set: SavedSet, fonts: FontBytes, opts: { qrPng?: Uint8Array } = {}): Promise<Uint8Array> {
+export async function studentPdf(
+  set: SavedSet,
+  fonts: FontBytes,
+  opts: { qrPng?: Uint8Array; images?: Map<string, Uint8Array> } = {},
+): Promise<Uint8Array> {
   const w = await open(fonts, set.title)
+  // illustrations (JPEG) are embedded once and drawn beside the task text
+  const pics = new Map<string, Awaited<ReturnType<typeof w.pdf.embedJpg>>>()
+  for (const [url, bytes] of opts.images ?? []) {
+    try {
+      pics.set(url, await w.pdf.embedJpg(bytes))
+    } catch {
+      /* not a JPEG: skip */
+    }
+  }
+  const PIC_W = 150
+  const PIC_H = 100
   const total = set.tasks.reduce((s, t) => s + taskPoints(t), 0)
   if (opts.qrPng) {
     // QR code to the digital version, top right
@@ -392,9 +407,11 @@ export async function studentPdf(set: SavedSet, fonts: FontBytes, opts: { qrPng?
   set.tasks.forEach((task, i) => {
     const n = i + 1
     const headTitle = `Opgave ${n}  ·  ${task.title}`
-    const intro = task.intro ? w.layout(task.intro, w.regular, 11, w.width) : []
+    const pic = task.illustration ? pics.get(task.illustration) : undefined
+    const intro = task.intro ? w.layout(task.intro, w.regular, 11, pic ? w.width - PIC_W - 14 : w.width) : []
     const fig = w.figure(task, w.width, 230, true)
-    const headH = bandHeight(w, headTitle, `(${pts(taskPoints(task))})`, 10) + w.height(intro) + (intro.length ? 4 : 0) + fig.h
+    const introH = pic ? Math.max(w.height(intro), PIC_H + 4) : w.height(intro)
+    const headH = bandHeight(w, headTitle, `(${pts(taskPoints(task))})`, 10) + introH + (intro.length || pic ? 4 : 0) + fig.h
 
     const parts = task.parts.map((p, j) => {
       const q = w.layout(p.question, w.regular, 11, textW)
@@ -407,10 +424,13 @@ export async function studentPdf(set: SavedSet, fonts: FontBytes, opts: { qrPng?
     const firstQ = first ? w.height(first.q) + 26 : 0
     w.ensure(headH + firstQ)
     taskBand(w, headTitle, `(${pts(taskPoints(task))})`, 10)
+    const top = w.y
+    if (pic) w.page.drawImage(pic, { x: A4[0] - M - PIC_W, y: top - PIC_H, width: PIC_W, height: PIC_H })
     if (intro.length) {
       w.drawLines(intro, M)
       w.y -= 4
     }
+    if (pic) w.y = Math.min(w.y, top - PIC_H - 8)
     fig.draw()
 
     for (const part of parts) {

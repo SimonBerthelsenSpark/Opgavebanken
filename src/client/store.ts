@@ -23,6 +23,7 @@ import { DEFAULT_PROGRESSION, type Progression } from '../shared/progression'
 import { checkTask } from '../shared/validate'
 import { decodeTask, encodeTask } from '../shared/codec'
 import { db } from './firebase'
+import { enqueueIllustrations } from './illustrations'
 
 /** Firestore rejects `undefined`; a JSON round trip removes it. */
 const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -76,8 +77,15 @@ export async function saveNewTasks(
     )
   })
   await batch.commit()
+  // pictures follow shortly, in the background (if the teacher has illustrations switched on)
+  enqueueIllustrations(
+    items.map((t, i) => ({ id: ids[i], title: t.title, intro: t.intro, topic: t.topic, area: t.area, grade: t.grade })),
+    setIllustration,
+  )
   return ids
 }
+
+export const setIllustration = (id: string, url: string) => updateDoc(doc(tasksCol(), id), { illustration: url })
 
 export async function updateTask(uid: string, task: Task): Promise<void> {
   const { id, ...rest } = task
@@ -180,6 +188,8 @@ export interface Profile {
   setCount?: number
   preferredLevel?: string
   onboarded?: boolean
+  /** Show AI illustrations (default on). */
+  illustrations?: boolean
 }
 
 export interface LoginEntry {
@@ -422,3 +432,5 @@ export async function copyTask(uid: string, t: Task): Promise<string> {
   const [newId] = await saveNewTasks(uid, [{ ...content, title: `${t.title} (min kopi)`.slice(0, 120), source: t.source === 'starter' ? 'ai' : t.source }])
   return newId
 }
+
+export const setIllustrationsPref = (uid: string, on: boolean) => setDoc(profileDoc(uid), { uid, illustrations: on }, { merge: true })

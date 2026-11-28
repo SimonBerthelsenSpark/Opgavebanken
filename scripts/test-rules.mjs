@@ -51,6 +51,8 @@ expect('Lærer B kan ikke overtage A’s opgave', await req('PATCH', 'tasks/t1',
 expect('Lærer B kan ikke slette A’s opgave', await req('DELETE', 'tasks/t1', 'B'), false)
 expect('Lærer B tæller A’s opgave som brugt i et sæt', await req('PATCH', 'tasks/t1', 'B', doc({ usedCount: 1 }), '?updateMask.fieldPaths=usedCount'), true)
 expect('Lærer B kan ikke sætte brugt-tallet frit', await req('PATCH', 'tasks/t1', 'B', doc({ usedCount: 99 }), '?updateMask.fieldPaths=usedCount'), false)
+expect('Admin kan give en lærers opgave en illustration', await req('PATCH', 'tasks/t1', 'ADMIN', doc({ illustration: '/api/img/x.jpg' }), '?updateMask.fieldPaths=illustration'), true)
+expect('Lærer B kan ikke skifte A’s illustration', await req('PATCH', 'tasks/t1', 'B', doc({ illustration: '/api/img/y.jpg' }), '?updateMask.fieldPaths=illustration'), false)
 expect('Lærer A kan rette sin egen opgave', await req('PATCH', 'tasks/t1', 'A', doc({ ...task, ownerUid: 'A', title: 'Rettet' })), true)
 expect('Lærer B kan ikke gemme en opgave i A’s navn', await req('PATCH', 'tasks/t9', 'B', doc({ ...task, ownerUid: 'A' })), false)
 expect('Ubekræftet e-mail kan ikke tilføje opgaver', await req('PATCH', 'tasks/t8', 'Uny', doc({ ...task, ownerUid: 'Uny' })), false)

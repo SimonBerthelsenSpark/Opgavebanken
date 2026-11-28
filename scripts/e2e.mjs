@@ -179,6 +179,14 @@ try {
   await waitText('12 opgaver er gemt i banken')
   const rows = await page.$$eval('table.bank tbody tr', (r) => r.length)
   check('12 opgaver gemt i banken', rows === 12)
+  await page.waitForFunction(() => document.querySelectorAll('table.bank .thumb img').length >= 12, { timeout: 30000 })
+  check('Nye opgaver får automatisk en illustration', true)
+  await clickText('Billeder til')
+  await sleep(300)
+  const thumbsOff = await page.$$eval('table.bank .thumb', (x) => x.length)
+  await clickText('Billeder fra')
+  await sleep(300)
+  check('Illustrationer kan slås fra og til', thumbsOff === 0 && (await page.$$eval('table.bank .thumb img', (x) => x.length)) >= 12)
   // ---- shared bank: a colleague's task is visible and usable, but not editable
   await page.evaluate(() =>
     window.__addForeignTask({
@@ -336,6 +344,7 @@ try {
   await waitText('Skriv dine svar')
   const studentText = await bodyText()
   await shot('12-elevside')
+  check('Elevsiden viser illustrationerne', (await page.$$eval('img.task-illu', (x) => x.length)) >= 1)
   check('Digitalt elevsæt via link og QR-kode, uden facit', hasQr > 0 && studentText.includes(order[0].slice(0, 20)) && !studentText.includes('RETTET AF LÆRER') && !/Facit|Løsningsforslag/.test(studentText), link)
   await go(new URL(setUrl).pathname)
   await waitText('Download alle tre')
@@ -373,6 +382,8 @@ try {
   const again = await downloadAll('genaabnet')
   check('Gemt sæt er et øjebliksbillede', again.laerer.includes('RETTET AF LÆRER') && !again.laerer.includes('NY VERSION'))
   check('QR-kode til den digitale udgave står på elevarket', again.elev.includes('Digital udgave'))
+  const imgs = execFileSync('pdfimages', ['-list', `${OUT}/genaabnet-elev.pdf`]).toString().split('\n').filter((l) => /\bjpeg\b|\bimage\b/.test(l)).length
+  check('Illustrationerne kommer med på elevarket', imgs >= 2, `${imgs} billeder i PDF'en`)
 
   // ---- random set of 4 (no AI call)
   await go('/')
@@ -516,6 +527,12 @@ try {
   await clickText('Markér som løst')
   await sleep(300)
   check('Fejlmelding kan markeres som løst', (await bodyText()).includes('Ingen åbne fejlmeldinger'))
+  await clickText('Illustrationer', 'button[role=tab]')
+  await waitText('Uden billede')
+  const without = await page.evaluate(() => [...document.querySelectorAll('.stat')].find((x) => x.textContent.includes('Uden billede')).querySelector('strong').textContent)
+  await clickText('Lav billeder til alle')
+  await page.waitForFunction(() => [...document.querySelectorAll('.stat')].find((x) => x.textContent.includes('Uden billede'))?.querySelector('strong').textContent === '0', { timeout: 30000 })
+  check('Admin kan give alle eksisterende opgaver et billede', Number(without) > 0, `${without} opgaver fik billede`)
   await clickText('Startopgaver', 'button[role=tab]')
   await page.select('select[aria-label="Antal startopgaver"]', '5')
   await page.evaluate(() => [...document.querySelectorAll('tr')].find((r) => r.textContent.startsWith('5. klasse')).querySelector('button').click())

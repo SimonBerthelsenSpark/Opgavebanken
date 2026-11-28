@@ -83,7 +83,7 @@ const answerLine = () =>
     children: [new TextRun({ text: '\t', color: 'C5CBD2', font: 'Arial' })],
   })
 
-export async function studentDocx(set: SavedSet): Promise<Blob> {
+export async function studentDocx(set: SavedSet, withPictures = true): Promise<Blob> {
   const total = set.tasks.reduce((s, t) => s + taskPoints(t), 0)
   const minutes = set.tasks.reduce((m, t) => m + estMinutes(t), 0)
   const children: Paragraph[] = [
@@ -93,6 +93,14 @@ export async function studentDocx(set: SavedSet): Promise<Blob> {
   ]
   for (const [i, t] of set.tasks.entries()) {
     children.push(taskHeading(`Opgave ${i + 1} · ${t.title}`, `(${taskPoints(t)} point)`))
+    if (withPictures && t.illustration) {
+      try {
+        const data = new Uint8Array(await (await fetch(t.illustration)).arrayBuffer())
+        children.push(new Paragraph({ alignment: AlignmentType.CENTER, children: [new ImageRun({ type: 'jpg', data, transformation: { width: 300, height: 200 } })] }))
+      } catch {
+        /* no picture */
+      }
+    }
     if (t.intro) children.push(para(runs(t.intro, { size: 22 })))
     if (t.figure) children.push(await figureImage(t.figure, 420, 300))
     t.parts.forEach((p, j) => {

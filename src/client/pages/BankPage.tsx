@@ -4,6 +4,8 @@ import { AREAS, DIFFICULTIES, estMinutes, type Task, taskPoints } from '../../sh
 import { LEVELS, levelLabel } from '../../shared/levels'
 import { navigate } from '../App'
 import { DifficultyBadge, IssueList, QualityBadges, TaskEditor, TaskView } from '../components'
+import { useIllustrations } from '../illustrations'
+import { RegenerateButton } from '../IllustrationTool'
 import { QuickSet } from '../QuickSet'
 import { VariantBox } from '../VariantBox'
 import { KEYS, type SetDraft, readSession, useSessionState, writeSession } from '../session'
@@ -392,6 +394,7 @@ function BankRow(props: {
   onCopy: () => Promise<void>
 }) {
   const { task: t } = props
+  const { on: pictures } = useIllustrations()
   const flagged = t.issues?.some((i) => i.level === 'error')
   return (
     <>
@@ -410,6 +413,11 @@ function BankRow(props: {
           >
             {props.favourite ? '★' : '☆'}
           </button>
+          {pictures && (
+            <span className="thumb" aria-hidden="true">
+              {t.illustration ? <img src={t.illustration} alt="" loading="lazy" /> : null}
+            </span>
+          )}
           <button type="button" className="link title" onClick={props.onOpen} aria-expanded={props.open}>
             {t.title}
           </button>
@@ -459,6 +467,7 @@ function BankRow(props: {
                     <button type="button" className="btn ghost sm danger" onClick={props.onDelete}>
                       Slet
                     </button>
+                    {pictures && <RegenerateButton task={t} />}
                   </div>
                 ) : (
                   <div className="actions">

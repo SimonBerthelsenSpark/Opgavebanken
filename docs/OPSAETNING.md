@@ -101,3 +101,19 @@ Gratis og uden internet-konti: Firebase-emulatorer + test-AI. Sæt i `.env`:
 - Siden viser brugere (oprettet, seneste login, antal logins, opgaver, sæt, AI-forbrug de sidste 7 dage), de seneste 100 logins og opgavebankens fordeling på klassetrin og område.
 - Profiler og logins registreres fra første login efter opdateringen. Ældre brugere vises som "Ukendt", til de logger ind igen.
 - AI-forbruget gemmes i Netlify Blobs (store `ai-guard`) og hentes via `/api/admin-stats`.
+
+
+## Illustrationer
+
+Nye opgaver får automatisk et billede i Opgavebankens egen stil, når de gemmes. Billederne laves af OpenAI med samme nøgle (`OPENAI_API_KEY`) og gemmes i Netlify Blobs.
+
+Valgfrie miljøvariabler:
+
+| Navn | Standard | Betydning |
+|---|---|---|
+| `OPENAI_IMAGE_MODEL` | `gpt-image-2.6-flare` | Billedmodel |
+| `OPENAI_IMAGE_QUALITY` | `medium` | `low`, `medium` eller `high` |
+| `AI_IMAGES_PER_HOUR` | `100` | Billeder pr. lærer pr. time (admin undtaget) |
+| `AI_IMAGES_PER_DAY_TOTAL` | `1000` | Billeder i alt pr. døgn |
+
+Eksisterende opgaver får billeder fra Admin → Illustrationer. Hver lærer kan slå billeder til og fra i toppen af siden.

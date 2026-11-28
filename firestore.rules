@@ -41,7 +41,9 @@ service cloud.firestore {
              && validTask(request.resource.data))
           // anyone may count one more use when a set with the task is saved
           || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedCount'])
-             && request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1));
+             && request.resource.data.usedCount == resource.data.get('usedCount', 0) + 1)
+          // admins may give any task an illustration
+          || (isAdmin() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['illustration'])));
       allow delete: if request.auth != null && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 

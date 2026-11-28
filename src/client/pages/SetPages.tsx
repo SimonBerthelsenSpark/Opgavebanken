@@ -7,6 +7,7 @@ import { ApiError } from '../api'
 import { generateVariants } from '../generation'
 import { qrPng, SharePanel, studentUrl } from '../SharePanel'
 import { ResultsPanel } from '../ResultsPanel'
+import { useIllustrations } from '../illustrations'
 import { KEYS, type SetDraft, readSession, writeSession } from '../session'
 import { loadSet, renameSet, saveNewTasks, saveSet, useProgression, useTasks } from '../store'
 
@@ -154,6 +155,8 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
   const [busy, setBusy] = useState<Kind | 'all' | 'elev-word' | 'laerer-word' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [title, setTitle] = useState('')
+  const { on: picturesOn } = useIllustrations()
+  const [withPictures, setWithPictures] = useState(picturesOn)
 
   useEffect(() => {
     loadSet(uid, id).then((s) => {
@@ -172,7 +175,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
     try {
       const s = { ...set, title: title.trim() || set.title }
       const { studentDocx, teacherDocx } = await import('../word')
-      const blob = kind === 'elev' ? await studentDocx(s) : await teacherDocx(s)
+      const blob = kind === 'elev' ? await studentDocx(s, withPictures) : await teacherDocx(s)
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
       a.download = `${kind === 'elev' ? 'Elevark' : 'Rettevejledning'} - ${s.title}.docx`.replace(/[·•–—]/g, '-').replace(/[\\/:*?"<>|]/g, '-')
@@ -203,7 +206,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
     try {
       const s = { ...set, title: title.trim() || set.title }
       const { buildPointTablePdf, buildStudentPdf, buildTeacherPdf, downloadPdf } = await import('../pdf')
-      const bytes = kind === 'elev' ? await buildStudentPdf(s, s.shareToken ? await qrPng(studentUrl(s.shareToken)) : undefined) : kind === 'laerer' ? await buildTeacherPdf(s) : await buildPointTablePdf(s)
+      const bytes = kind === 'elev' ? await buildStudentPdf(s, s.shareToken ? await qrPng(studentUrl(s.shareToken)) : undefined, withPictures) : kind === 'laerer' ? await buildTeacherPdf(s) : await buildPointTablePdf(s)
       const prefix = kind === 'elev' ? 'Elevark' : kind === 'laerer' ? 'Rettevejledning' : 'Pointtabel'
       downloadPdf(bytes, `${prefix} - ${s.title}.pdf`)
     } catch (e) {
@@ -230,6 +233,11 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
       <section className="downloads" aria-label="Download PDF">
         <div className="downloads-head">
           <h2>Download</h2>
+          {set.tasks.some((t) => t.illustration) && (
+            <label className="inline small">
+              <input type="checkbox" checked={withPictures} onChange={(e) => setWithPictures(e.target.checked)} /> Med illustrationer på elevarket
+            </label>
+          )}
           <button type="button" className="btn primary" onClick={downloadAll} disabled={Boolean(busy)}>
             <DownloadIcon /> {busy === 'all' ? 'Henter …' : 'Download alle tre'}
           </button>

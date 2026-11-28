@@ -46,6 +46,7 @@ export function StudentPage({ token }: { token: string }) {
                 Opgave {i + 1} · {t.title}
                 <span className="muted small num"> ({t.parts.reduce((s, p) => s + p.points, 0)} point)</span>
               </h2>
+              {t.illustration && <img className="task-illu" src={t.illustration} alt="" loading="lazy" />}
               {t.intro && (
                 <p>
                   <MathText text={t.intro} />

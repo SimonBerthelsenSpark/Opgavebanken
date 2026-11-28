@@ -121,6 +121,8 @@ export interface Task extends TaskContent {
   usedCount?: number
   /** Title of the task this one is a variant of. */
   variantOf?: string
+  /** URL of the AI illustration (/api/img/...), when the task has one. */
+  illustration?: string
   createdAt: number
   updatedAt: number
 }
@@ -226,6 +228,7 @@ export interface StudentTask {
   title: string
   intro: string
   figure: Figure | null
+  illustration?: string | null
   parts: { question: string; points: number }[]
   grade: number
   niveau?: 'A' | 'B' | 'C' | null
@@ -253,6 +256,7 @@ export function toStudentSet(set: SavedSet, ownerUid: string): StudentSet {
       title: t.title,
       intro: t.intro,
       figure: t.figure ?? null,
+      illustration: t.illustration ?? null,
       parts: t.parts.map((p) => ({ question: p.question, points: p.points })),
       grade: t.grade,
       niveau: t.niveau ?? null,

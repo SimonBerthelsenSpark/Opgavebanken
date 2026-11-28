@@ -10,7 +10,25 @@ function loadFonts(): Promise<FontBytes> {
   return fonts
 }
 
-export const buildStudentPdf = async (s: SavedSet, qrPng?: Uint8Array) => studentPdf(s, await loadFonts(), { qrPng })
+/** Fetches the illustrations used in a set (JPEG bytes by URL). */
+export async function loadImages(s: SavedSet): Promise<Map<string, Uint8Array>> {
+  const urls = [...new Set(s.tasks.map((t) => t.illustration).filter((u): u is string => Boolean(u)))]
+  const out = new Map<string, Uint8Array>()
+  await Promise.all(
+    urls.map(async (u) => {
+      try {
+        const r = await fetch(u)
+        if (r.ok) out.set(u, new Uint8Array(await r.arrayBuffer()))
+      } catch {
+        /* skip pictures that cannot be fetched */
+      }
+    }),
+  )
+  return out
+}
+
+export const buildStudentPdf = async (s: SavedSet, qrPng?: Uint8Array, withPictures = true) =>
+  studentPdf(s, await loadFonts(), { qrPng, images: withPictures ? await loadImages(s) : undefined })
 export const buildTeacherPdf = async (s: SavedSet) => teacherPdf(s, await loadFonts())
 export const buildPointTablePdf = async (s: SavedSet) => pointTablePdf(s, await loadFonts())
 

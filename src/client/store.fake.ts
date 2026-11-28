@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { type SavedSet, type StudentSet, type Task, type TaskContent, taskPoints, toStudentSet } from '../shared/domain'
 import { DEFAULT_PROGRESSION, type Progression } from '../shared/progression'
 import { checkTask } from '../shared/validate'
+import { enqueueIllustrations } from './illustrations'
 import { decodeTask, encodeTask, hasNestedArray } from '../shared/codec'
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
@@ -60,7 +61,17 @@ export async function saveNewTasks(_uid: string, items: (TaskContent & { editedB
     db.tasks.set(key, write({ ...encodeTask(t as Task), ownerUid: _uid, id: key, issues, verified, source: t.source ?? 'ai', editedByTeacher: Boolean(t.editedByTeacher), createdAt: now + (items.length - i), updatedAt: now }))
   })
   emit()
+  enqueueIllustrations(
+    items.map((t, i) => ({ id: ids[i], title: t.title, intro: t.intro, topic: t.topic, area: t.area, grade: t.grade })),
+    setIllustration,
+  )
   return ids
+}
+
+export async function setIllustration(tid: string, url: string) {
+  const t = db.tasks.get(tid)
+  if (t) t.illustration = url
+  emit()
 }
 
 export async function updateTask(_uid: string, task: Task) {
@@ -245,4 +256,9 @@ export async function copyTask(uid: string, t: Task) {
   const { id: _id, ownerUid: _o, usedCount: _u, createdAt: _c, updatedAt: _up, issues: _i, verified: _v, editedByTeacher: _e, ...content } = t
   const [newId] = await saveNewTasks(uid, [{ ...content, title: `${t.title} (min kopi)`, source: t.source === 'starter' ? 'ai' : t.source }])
   return newId
+}
+
+export async function setIllustrationsPref(uid: string, on: boolean) {
+  db.profiles.set(uid, { ...(db.profiles.get(uid) ?? {}), uid, illustrations: on })
+  emit()
 }
