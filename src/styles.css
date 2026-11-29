@@ -340,3 +340,13 @@ details summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); marg
 .seg .field-label { padding: 0 10px; margin: 0; }
 .seg button { border: 0; border-left: 1px solid var(--line); background: transparent; padding: 7px 12px; font: inherit; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
 .seg button.on { background: var(--ink); color: #fff; font-weight: 600; }
+
+.app-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 24px 0 32px; margin-top: 32px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-soft); }
+.linklike { background: none; border: 0; padding: 0; font: inherit; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.rights-note { color: var(--ink-soft); margin: 4px 0 12px; }
+dialog.terms { max-width: 560px; border: 1px solid var(--line); border-radius: 12px; padding: 24px 28px; color: var(--ink); }
+dialog.terms::backdrop { background: rgba(30, 43, 58, 0.45); }
+dialog.terms h2 { margin: 0 0 12px; }
+dialog.terms h3 { font-size: 15px; margin: 14px 0 4px; }
+dialog.terms p { margin: 0; line-height: 1.5; }
+.rights { margin-top: 24px; }

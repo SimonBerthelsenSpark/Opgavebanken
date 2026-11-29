@@ -1,3 +1,4 @@
+import { copyrightLine, LICENSE_LINE } from '../../shared/license'
 import { useEffect, useState } from 'react'
 import { partLabel, type StudentSet } from '../../shared/domain'
 import { FigureView, MathText } from '../components'
@@ -69,7 +70,9 @@ export function StudentPage({ token }: { token: string }) {
             </li>
           ))}
         </ol>
-        <p className="muted small">Lavet med Opgavebanken fra AImforA.</p>
+        <p className="muted small rights">
+          {copyrightLine()} {LICENSE_LINE} Må ikke deles videre.
+        </p>
       </main>
     </>
   )

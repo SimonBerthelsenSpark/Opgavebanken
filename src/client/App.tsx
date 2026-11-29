@@ -1,3 +1,4 @@
+import { AppFooter } from "./Terms";
 import {
   onAuthStateChanged,
   sendEmailVerification,
@@ -222,6 +223,7 @@ function Shell({ user, path }: { user: User; path: string }) {
             )}
           {page}
         </main>
+        <AppFooter />
       </IllustrationsContext.Provider>
     </>
   );

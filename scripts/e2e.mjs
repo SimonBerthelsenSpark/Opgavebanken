@@ -391,6 +391,11 @@ try {
   check('Gemt sæt er et øjebliksbillede', again.laerer.includes('RETTET AF LÆRER') && !again.laerer.includes('NY VERSION'))
   check('QR-kode til den digitale udgave står på elevarket', again.elev.includes('Digital udgave'))
   const imgs = execFileSync('pdfimages', ['-list', `${OUT}/genaabnet-elev.pdf`]).toString().split('\n').filter((l) => /\bjpeg\b|\bimage\b/.test(l)).length
+  check('Ophavsret og abonnementsvilkår står på alle tre PDF\'er', ['elev', 'laerer', 'point'].every((k) => again[k].includes('Alle rettigheder forbeholdes') && again[k].includes('gyldigt abonnement')))
+  await clickText('Læs vilkårene')
+  await sleep(300)
+  check('Vilkår for brug kan åbnes', await page.$eval('dialog.terms', (d) => d.open))
+  await page.click('dialog.terms .btn.primary')
   check('Illustrationerne kommer med på elevarket', imgs >= 2, `${imgs} billeder i PDF'en`)
   await clickText('Uden billeder')
   await sleep(300)

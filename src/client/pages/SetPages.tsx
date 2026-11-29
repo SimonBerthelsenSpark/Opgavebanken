@@ -8,6 +8,7 @@ import { generateVariants } from '../generation'
 import { qrPng, SharePanel, studentUrl } from '../SharePanel'
 import { ResultsPanel } from '../ResultsPanel'
 import { useIllustrations } from '../illustrations'
+import { TermsButton } from '../Terms'
 import { KEYS, type SetDraft, readSession, writeSession } from '../session'
 import { loadSet, renameSet, saveNewTasks, saveSet, useProgression, useTasks } from '../store'
 
@@ -248,6 +249,9 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
             <DownloadIcon /> {busy === 'all' ? 'Henter …' : 'Download alle tre'}
           </button>
         </div>
+        <p className="rights-note small">
+          Materialet er beskyttet af ophavsret og må kun bruges af lærere og skoler med gyldigt abonnement. <TermsButton label="Læs vilkårene" />
+        </p>
         <div className="dl-grid">
           {DOCS.map((d) => (
             <div key={d.kind} className="dl-card">

@@ -1,3 +1,4 @@
+import { copyrightLine, LICENSE_LINE } from './license'
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib'
 import { estMinutes, pointRows, type SavedSet, type Task, partLabel, taskPoints } from './domain'
@@ -302,9 +303,12 @@ class Writer {
       let cx = (A4[0] - w) / 2
       for (const g of segs) {
         const fs = g.sup ? 8 * 0.65 : 8
-        p.drawText(g.s, { x: cx, y: 28, size: fs, font: this.regular, color: SOFT })
+        p.drawText(g.s, { x: cx, y: 30, size: fs, font: this.regular, color: SOFT })
         cx += this.regular.widthOfTextAtSize(g.s, fs)
       }
+      const rights = `${copyrightLine()} ${LICENSE_LINE}`
+      const rw = this.regular.widthOfTextAtSize(rights, 7)
+      p.drawText(rights, { x: (A4[0] - rw) / 2, y: 19, size: 7, font: this.regular, color: SOFT })
     })
   }
 }

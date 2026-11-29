@@ -1,3 +1,4 @@
+import { copyrightLine, LICENSE_LINE } from '../shared/license'
 import {
   AlignmentType,
   Document,
@@ -12,6 +13,7 @@ import {
   TabStopPosition,
   TabStopType,
   TextRun,
+  Footer,
 } from 'docx'
 import { estMinutes, type Figure, partLabel, type SavedSet, taskPoints } from '../shared/domain'
 import { figureSvg } from '../shared/figure'
@@ -112,7 +114,7 @@ export async function studentDocx(set: SavedSet, withPictures = true): Promise<B
       for (let k = 0; k < Math.min(9, 2 + 2 * p.points); k++) children.push(answerLine())
     })
   }
-  return Packer.toBlob(new Document({ creator: 'Opgavebanken', title: set.title, sections: [{ children }] }))
+  return Packer.toBlob(new Document({ creator: 'Opgavebanken', title: set.title, sections: [{ children, footers: { default: rightsFooter() } }] }))
 }
 
 export async function teacherDocx(set: SavedSet): Promise<Blob> {
@@ -134,5 +136,16 @@ export async function teacherDocx(set: SavedSet): Promise<Blob> {
       for (const c of p.criteria) children.push(new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: `${c.points} p: `, bold: true, size: 20, font: 'Arial' }), ...runs(c.description, { size: 20 })] }))
     })
   }
-  return Packer.toBlob(new Document({ creator: 'Opgavebanken', title: `Rettevejledning – ${set.title}`, sections: [{ children }] }))
+  return Packer.toBlob(new Document({ creator: 'Opgavebanken', title: `Rettevejledning – ${set.title}`, sections: [{ children, footers: { default: rightsFooter() } }] }))
+}
+
+function rightsFooter() {
+  return new Footer({
+    children: [
+      new Paragraph({
+        alignment: AlignmentType.CENTER,
+        children: [new TextRun({ text: `${copyrightLine()} ${LICENSE_LINE}`, size: 14, color: '6B7785' })],
+      }),
+    ],
+  })
 }
