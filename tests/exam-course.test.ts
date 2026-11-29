@@ -63,3 +63,17 @@ describe('course plans', () => {
     expect(tasksForBlock(t, '8', { area: 'Tal og regnestrategier', topic: 'Brøker', weeks: 2 })).toHaveLength(1)
   })
 })
+
+describe('10. klasse', () => {
+  it('is a folkeskole level of its own, apart from 1.g', async () => {
+    const { levelLabel, levelOf, neighbours } = await import('../src/shared/levels')
+    const { GRADE_TOPICS, stageFor } = await import('../src/shared/progression')
+    expect(levelLabel({ grade: 10, niveau: null })).toBe('10. klasse')
+    expect(levelLabel({ grade: 10, niveau: 'C' })).toBe('1.g – Matematik C')
+    expect(levelOf('10').school).toBe('folkeskole')
+    expect(neighbours('10').map((l) => l.key)).toEqual(['9'])
+    expect(stageFor('10').name).toBe('10. klassetrin')
+    expect(Object.keys(GRADE_TOPICS['10'] ?? {})).toHaveLength(4)
+    expect(buildCourse('10', 'year').blocks.length).toBeGreaterThan(5)
+  })
+})

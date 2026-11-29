@@ -525,6 +525,7 @@ try {
   const gapItems = await page.$$eval('.gen-item', (x) => x.length)
   await shot('14-det-der-mangler')
   check('“Lav det der mangler” laver 20 opgaver fordelt fra 8. klasse og op', gapItems === 20 && gapText.includes('8. klasse') && gapText.includes('3.g – Matematik A'), `${gapItems} opgaver`)
+  check('10. klasse er med i generering og “Lav det der mangler”', gapText.includes('10. klasse') && (await page.$$eval('select[aria-label="Klassetrin"] option', (o) => o.some((x) => x.textContent === '10. klasse'))))
   await clickText('Gem 20 i banken')
   await waitText('20 opgaver er gemt i banken')
 

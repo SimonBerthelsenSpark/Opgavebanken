@@ -22,6 +22,16 @@ export const SOURCES: Source[] = [
     note: 'Gældende læreplan. Kompetencemål efter 3., 6. og 9. klassetrin er bindende; færdigheds- og vidensområder og -mål er vejledende fra 1. januar 2025.',
   },
   {
+    title: 'Fælles Mål – Matematik, 10. klasse (Børne- og Undervisningsministeriet)',
+    url: 'https://www.uvm.dk/-/media/filer/uvm/udd/folke/pdf24/jun/240611-gsk-faellesmaal-matematik-10--klasse.pdf',
+    note: 'Mål efter 10. klassetrin med de samme fire kompetenceområder. Færdigheds- og vidensmålene er vejledende fra 1. januar 2025.',
+  },
+  {
+    title: 'Læseplan for matematik, 10. klasse (emu.dk)',
+    url: 'https://arkiv.emu.dk/sites/default/files/2020-09/GSK_L%C3%A6seplan_Matematik_10.%20klasse.pdf',
+    note: 'Undervisningen i 10. klasse bygger videre på det, eleverne har lært i 1.–9. klasse.',
+  },
+  {
     title: 'Læseplan for matematik (emu.dk)',
     url: 'https://arkiv.emu.dk/sites/default/files/2020-09/GSK_L%C3%A6seplan_Matematik.pdf',
     note: 'Vejledende beskrivelse af indholdet i de tre trinforløb.',
@@ -110,6 +120,24 @@ export const OFFICIAL_GOALS: Stage[] = [
       'Statistik og sandsynlighed': [
         'Sammenligne fordelinger og undersøge sammenhænge med tabeller, diagrammer og deskriptorer.',
         'Sætte tal på sandsynligheder med data, eksperimenter, simuleringer og enkle modeller.',
+      ],
+    },
+  },
+  {
+    name: '10. klassetrin',
+    grades: ['10'],
+    goals: {
+      'Tal og regnestrategier': [
+        'Bygger videre på 1.–9. klasse: reelle tal, potenser og rødder, procent, renter, lån og indekstal.',
+      ],
+      Algebra: [
+        'Lineære, eksponentielle og enkle andengradsfunktioner; ligninger og ligningssystemer; formler og omformning.',
+      ],
+      'Geometri og måling': [
+        'Trigonometri i retvinklede trekanter, Pythagoras, ligedannethed, rumfang og overflade; tegning og målestok.',
+      ],
+      'Statistik og sandsynlighed': [
+        'Statistiske undersøgelser med grupperede data og deskriptorer; sandsynlighed og kombinatorik.',
       ],
     },
   },
@@ -209,6 +237,12 @@ export const DEFAULT_PROGRESSION: Progression = {
     Algebra: 'Lineære og eksponentielle funktioner, andengradsudtryk i enkle tilfælde, ligningssystemer grafisk.',
     'Geometri og måling': 'Rumfang og overflade af kegle, pyramide og kugle, målestoksforhold, ligedannethed.',
     'Statistik og sandsynlighed': 'Stikprøver, sammenligning af fordelinger, sandsynlighedsmodeller.',
+  },
+  '10': {
+    'Tal og regnestrategier': 'Procent og renter, lån og opsparing, indekstal, potenser, rødder og videnskabelig notation.',
+    Algebra: 'Lineære og eksponentielle funktioner, andengradsfunktioner (parabler), ligninger og ligningssystemer, formler.',
+    'Geometri og måling': 'Retvinklet trigonometri (sin, cos, tan), Pythagoras, ligedannethed, rumfang og overflade, målestok.',
+    'Statistik og sandsynlighed': 'Grupperede data, boksplot og kvartiler, statistiske undersøgelser, sandsynlighed og kombinatorik.',
   },
   '10C': {
     'Tal og regnestrategier': 'Tal- og bogstavregning, procent, renters rente og indekstal.',
@@ -329,6 +363,12 @@ export const GRADE_TOPICS: Record<string, Partial<Record<Area, string[]>>> = {
     Algebra: ['Lineære funktioner', 'Eksponentielle funktioner', 'Ligningssystemer', 'Andengradsudtryk'],
     'Geometri og måling': ['Rumfang og overflade', 'Pythagoras', 'Målestoksforhold', 'Ligedannede figurer'],
     'Statistik og sandsynlighed': ['Statistik og stikprøver', 'Sandsynlighed'],
+  },
+  '10': {
+    'Tal og regnestrategier': ['Procent og renter', 'Lån og opsparing', 'Indekstal', 'Potenser og rødder'],
+    Algebra: ['Lineære funktioner', 'Eksponentielle funktioner', 'Andengradsfunktioner', 'Ligningssystemer', 'Formler'],
+    'Geometri og måling': ['Retvinklet trigonometri', 'Pythagoras', 'Rumfang og overflade', 'Ligedannede figurer'],
+    'Statistik og sandsynlighed': ['Statistik og boksplot', 'Sandsynlighed', 'Kombinatorik'],
   },
   '10C': {
     'Tal og regnestrategier': ['Procent og renter', 'Indekstal'],

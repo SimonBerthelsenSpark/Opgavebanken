@@ -505,7 +505,7 @@ export function GeneratePage({ uid, preferred }: { uid: string; preferred?: stri
   )
 }
 
-const UPPER = ['8', '9', '10C', '10B', '11B', '10A', '11A', '12A']
+const UPPER = ['8', '9', '10', '10C', '10B', '11B', '10A', '11A', '12A']
 
 /**
  * "Lav det der mangler": finds the catalogue topics with the fewest tasks in the shared bank and

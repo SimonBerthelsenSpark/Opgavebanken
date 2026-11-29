@@ -42,7 +42,7 @@ export const EXAM_FORMATS: Record<ExamKind, { label: string; level: string; shor
   fp10: {
     label: 'Terminsprøve i skriftlig matematik, 10. klasse',
     short: 'FP10-format: 4 timer med hjælpemidler',
-    level: '9',
+    level: '10',
     sections: [{ title: 'Skriftlig matematik · Med hjælpemidler', aids: true, minutes: 240, note: AIDS }],
   },
   aar8: {

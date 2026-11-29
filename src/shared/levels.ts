@@ -1,7 +1,7 @@
 /**
- * Levels a task can be written for: folkeskolens 1.–9. klasse and the gymnasium (stx) years with
- * Matematik C, B and A. A level is stored on a task as grade (1–12, where 10–12 are 1.g–3.g) plus
- * niveau ('A' | 'B' | 'C' in the gymnasium, null in folkeskolen).
+ * Levels a task can be written for: folkeskolens 1.–10. klasse and the gymnasium (stx) years with
+ * Matematik C, B and A. A level is stored on a task as grade (1–12) plus niveau: null in folkeskolen
+ * (so grade 10 without niveau is 10. klasse), 'A' | 'B' | 'C' in the gymnasium (grade 10–12 = 1.g–3.g).
  */
 export type Niveau = 'A' | 'B' | 'C'
 
@@ -14,7 +14,7 @@ export interface Level {
   school: 'folkeskole' | 'gymnasium'
 }
 
-const folke: Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((g) => ({
+const folke: Level[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((g) => ({
   key: String(g),
   grade: g,
   niveau: null,
@@ -44,7 +44,7 @@ export function levelOf(key: string): Level {
 export function levelLabel(t: { grade: number; niveau?: Niveau | null }, short = false): string {
   const l = LEVELS.find((x) => x.key === levelKey(t))
   if (l) return short ? l.short : l.label
-  return t.grade > 9 ? `${t.grade - 9}.g` : short ? `${t.grade}. kl.` : `${t.grade}. klasse`
+  return t.grade > 9 && t.niveau ? `${t.grade - 9}.g` : short ? `${t.grade}. kl.` : `${t.grade}. klasse`
 }
 
 /** The level before and after in the same track (same school, same niveau in the gymnasium). */

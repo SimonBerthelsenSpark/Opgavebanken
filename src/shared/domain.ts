@@ -208,7 +208,8 @@ export interface GeneratedTask extends TaskContent {
 /** Minutes a typical student needs: the model's estimate, otherwise a rule of thumb from points. */
 export function estMinutes(t: Pick<TaskContent, 'parts' | 'grade'> & { minutes?: number }): number {
   if (t.minutes) return t.minutes
-  const perPoint = t.grade >= 10 ? 4 : t.grade >= 7 ? 3 : 2.5
+  // gymnasium tasks take longer per point; 10. klasse is like the upper grades of folkeskolen
+  const perPoint = t.grade >= 10 && (t as { niveau?: unknown }).niveau ? 4 : t.grade >= 7 ? 3 : 2.5
   return Math.max(2, Math.round(taskPoints(t) * perPoint))
 }
 
