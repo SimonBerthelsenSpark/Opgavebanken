@@ -1,3 +1,5 @@
+import { ExitBoard, ExitStudentPage } from "./pages/ExitPages";
+import { LessonPage } from "./pages/LessonPage";
 import { Landing } from "./pages/Landing";
 import { ExamPage } from "./pages/ExamPage";
 import { CoursePage } from "./pages/CoursePage";
@@ -50,6 +52,7 @@ const TABS = [
   { path: "/", label: "Opgavebank" },
   { path: "/generer", label: "Generér opgaver" },
   { path: "/saet", label: "Gemte sæt" },
+  { path: "/timen", label: "Til timen" },
   { path: "/proever", label: "Prøver" },
   { path: "/forloeb", label: "Forløb" },
   { path: "/progression", label: "Progression" },
@@ -78,6 +81,8 @@ export function App() {
   // the student view is public: no login
   if (path.startsWith("/elev/"))
     return <StudentPage token={decodeURIComponent(path.slice(6))} />;
+  if (path.startsWith("/exit/"))
+    return <ExitStudentPage token={decodeURIComponent(path.slice(6))} />;
   if (!firebaseConfigured)
     return (
       <main className="page narrow">
@@ -118,7 +123,8 @@ function Shell({ user, path }: { user: User; path: string }) {
       import.meta.env.VITE_USE_EMULATORS === "1",
   );
   // everyone can see the admin overview; only admins can delete other teachers' tasks
-  const tabs = [...TABS, { path: "/admin", label: "Admin" }];
+  // Admin is in the account menu, so the tabs fit on one line
+  const tabs = TABS;
   let page: React.ReactNode;
   let active = "/";
   if (profile === undefined) {
@@ -141,6 +147,9 @@ function Shell({ user, path }: { user: User; path: string }) {
   } else if (path === "/saet") {
     page = <SetsPage uid={uid} />;
     active = "/saet";
+  } else if (path === "/timen") {
+    page = <LessonPage key={location.search} uid={uid} preferred={preferred} />;
+    active = "/timen";
   } else if (path === "/proever") {
     page = <ExamPage uid={uid} preferred={preferred} />;
     active = "/proever";
@@ -170,7 +179,9 @@ function Shell({ user, path }: { user: User; path: string }) {
   if (path.startsWith("/tavle/") && profile?.onboarded)
     return (
       <IllustrationsContext.Provider value={illustrations}>
-        {path.startsWith("/tavle/saet/") ? (
+        {path.startsWith("/tavle/exit/") ? (
+          <ExitBoard uid={uid} token={decodeURIComponent(path.slice(12))} />
+        ) : path.startsWith("/tavle/saet/") ? (
           <BoardSetPage uid={uid} id={decodeURIComponent(path.slice(12))} />
         ) : (
           <BoardTaskPage uid={uid} id={decodeURIComponent(path.slice(14))} />
@@ -240,6 +251,16 @@ function Shell({ user, path }: { user: User; path: string }) {
               <div className="account-menu">
                 <span className="muted small">Logget ind som</span>
                 <strong className="account-email">{user.email}</strong>
+                <button
+                  type="button"
+                  className="btn ghost sm"
+                  onClick={(e) => {
+                    (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
+                    navigate("/admin");
+                  }}
+                >
+                  Admin: brugere og statistik
+                </button>
                 <button
                   type="button"
                   className="btn ghost sm"

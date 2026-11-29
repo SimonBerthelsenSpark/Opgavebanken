@@ -138,6 +138,8 @@ export interface SavedSet {
   shareToken?: string
   /** When the set is an exam: its parts (without/with aids) and times. */
   exam?: import('./exam').ExamInfo
+  /** When the set is a substitute pack: lessons, date and the teacher's note. */
+  substitute?: import('./substitute').SubstituteInfo
 }
 
 export const taskPoints = (t: Pick<TaskContent, 'parts'>) => t.parts.reduce((s, p) => s + p.points, 0)

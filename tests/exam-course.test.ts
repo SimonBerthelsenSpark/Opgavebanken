@@ -77,3 +77,43 @@ describe('10. klasse', () => {
     expect(buildCourse('10', 'year').blocks.length).toBeGreaterThan(5)
   })
 })
+
+describe('exit tickets', () => {
+  it('reads Danish numbers, units and fractions', async () => {
+    const { parseAnswer, isRight } = await import('../src/shared/exit')
+    expect(parseAnswer('12,5')).toBe(12.5)
+    expect(parseAnswer(' 12,5 cm²')).toBe(12.5)
+    expect(parseAnswer('12 500 kr.')).toBe(12500)
+    expect(parseAnswer('3/4')).toBe(0.75)
+    expect(parseAnswer('1 1/2')).toBe(1.5)
+    expect(parseAnswer('−4')).toBe(-4)
+    expect(parseAnswer('ved ikke')).toBeNull()
+    expect(isRight('6,9', 6.9)).toBe(true)
+    expect(isRight('6,95', 6.9)).toBe(true)
+    expect(isRight('7,1', 6.9)).toBe(false)
+    expect(isRight('25 %', 25)).toBe(true)
+  })
+})
+
+describe('substitute plan', () => {
+  it('spreads the tasks over the lessons and ends by collecting the sheets', async () => {
+    const { planLessons, workMinutes } = await import('../src/shared/substitute')
+    const tasks = [1, 2, 3, 4, 5].map(() => ({ parts: [], grade: 5, minutes: 15 }))
+    const plan = planLessons(tasks as never, { lessons: 2, minutesPerLesson: 45 })
+    expect(workMinutes({ lessons: 2, minutesPerLesson: 45 })).toBe(70)
+    expect(plan[0].tasks).toEqual([1, 2])
+    expect(plan[1].tasks).toEqual([3, 4, 5])
+    expect(plan[1].steps.at(-1)?.text).toContain('Saml opgavesættene ind')
+  })
+})
+
+describe('exit candidates', () => {
+  it('skips tasks whose written answer does not match the key', async () => {
+    const { exitCandidates } = await import('../src/shared/exit')
+    const good = mk(5, 'Tal og regnestrategier', 'Let', 1)
+    good.parts[0] = { ...good.parts[0], answer: 'Arealet er 24 cm^2', check: { expression: '4*6', value: 24, unit: 'cm^2' } }
+    const bad = mk(5, 'Tal og regnestrategier', 'Let', 1)
+    bad.parts[0] = { ...bad.parts[0], answer: '34', check: { expression: '3/4', value: 0.75, unit: '' } }
+    expect(exitCandidates([good, bad], '5', '').map((p) => p.task.id)).toEqual([good.id])
+  })
+})

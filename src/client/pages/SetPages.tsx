@@ -203,7 +203,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
 
   const downloadAll = async () => {
     if (busy) return
-    for (const d of DOCS) {
+    for (const d of docsFor(set)) {
       await download(d.kind, true)
       await new Promise((r) => setTimeout(r, 400)) // browsers handle several downloads better spaced out
     }
@@ -212,7 +212,8 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
 
   const build = async (kind: Kind) => {
     const s = { ...set, title: title.trim() || set.title }
-    const { buildPointTablePdf, buildStudentPdf, buildTeacherPdf } = await import('../pdf')
+    const { buildPointTablePdf, buildStudentPdf, buildTeacherPdf, buildSubstitutePdf } = await import('../pdf')
+    if (kind === 'vikar') return buildSubstitutePdf(s)
     return kind === 'elev'
       ? buildStudentPdf(s, s.shareToken ? await qrPng(studentUrl(s.shareToken)) : undefined, withPictures)
       : kind === 'laerer'
@@ -243,7 +244,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
       const s = { ...set, title: title.trim() || set.title }
       const { downloadPdf } = await import('../pdf')
       const bytes = await build(kind)
-      const prefix = kind === 'elev' ? 'Elevark' : kind === 'laerer' ? 'Rettevejledning' : 'Pointtabel'
+      const prefix = kind === 'elev' ? 'Elevark' : kind === 'laerer' ? 'Rettevejledning' : kind === 'vikar' ? 'Vikarark' : 'Pointtabel'
       downloadPdf(bytes, `${prefix} - ${s.title}.pdf`)
     } catch (e) {
       console.error(e)
@@ -291,14 +292,14 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
             </div>
           )}
           <button type="button" className="btn primary" onClick={downloadAll} disabled={Boolean(busy)}>
-            <DownloadIcon /> {busy === 'all' ? 'Henter …' : 'Download alle tre'}
+            <DownloadIcon /> {busy === 'all' ? 'Henter …' : set.substitute ? 'Download alle fire' : 'Download alle tre'}
           </button>
         </div>
         <p className="rights-note small">
           Materialet er beskyttet af ophavsret og må kun bruges af lærere og skoler med gyldigt abonnement. <TermsButton label="Læs vilkårene" />
         </p>
         <div className="preview-bar">
-                    {DOCS.map((d) => (
+                    {docsFor(set).map((d) => (
             <button
               key={d.kind}
               type="button"
@@ -324,7 +325,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
             <iframe className="pdf-preview" title="Forhåndsvisning af PDF" src={preview.url} />
           ))}
         <div className="dl-grid">
-          {DOCS.map((d) => (
+          {docsFor(set).map((d) => (
             <div key={d.kind} className="dl-card">
               <button type="button" className="dl-main" onClick={() => download(d.kind)} disabled={Boolean(busy)}>
                 <span className="dl-title">{d.title}</span>
@@ -334,7 +335,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
                 <span className="dl-desc">{d.desc}</span>
               </button>
               <span className="dl-foot">
-                {d.kind !== 'point' ? (
+                {d.kind === 'elev' || d.kind === 'laerer' ? (
                   <button type="button" className="link dl-word" onClick={() => downloadWord(d.kind as 'elev' | 'laerer')} disabled={Boolean(busy)}>
                     {busy === `${d.kind}-word` ? 'Danner …' : 'Word (.docx)'}
                   </button>
@@ -476,15 +477,17 @@ function Differentiate({ uid, tasks, title, onDraft }: { uid: string; tasks: Tas
   )
 }
 
-type Kind = 'elev' | 'laerer' | 'point'
+type Kind = 'elev' | 'laerer' | 'point' | 'vikar'
 
-const PREVIEW_LABEL: Record<Kind, string> = { elev: 'Se elevarket', laerer: 'Se rettevejledningen', point: 'Se pointtabellen' }
+const PREVIEW_LABEL: Record<Kind, string> = { elev: 'Se elevarket', laerer: 'Se rettevejledningen', point: 'Se pointtabellen', vikar: 'Se vikararket' }
 
 const DOCS: { kind: Kind; title: string; desc: string; accent: string }[] = [
   { kind: 'elev', title: 'Elevens opgavesæt', desc: 'Opgaver, figurer og plads til besvarelse. Uden facit.', accent: '#1e2b3a' },
   { kind: 'laerer', title: 'Rettevejledning', desc: 'Facit, løsningsforslag og kriterier for delpoint.', accent: '#2e6b4e' },
   { kind: 'point', title: 'Pointtabel', desc: 'Én række pr. opgave med maks. point og felt til elevens point.', accent: '#eca53e' },
 ]
+const VIKAR_DOC = { kind: 'vikar' as Kind, title: 'Vikarark', desc: 'Plan for hver lektion, din besked til vikaren og kort facit.', accent: '#b4372b' }
+const docsFor = (set: SavedSet) => (set.substitute ? [VIKAR_DOC, ...DOCS] : DOCS)
 
 function DownloadIcon() {
   return (

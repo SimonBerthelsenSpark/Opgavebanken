@@ -95,6 +95,35 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
     }
 
+    // Exit tickets: the questions are public for anyone with the link (no listing); students answer
+    // without login while the teacher keeps it open; only the teacher can read the answers.
+    match /exits/{token} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.questions is list
+        && request.resource.data.questions.size() >= 1
+        && request.resource.data.questions.size() <= 5;
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if request.auth != null && resource.data.ownerUid == request.auth.uid;
+
+      match /answers/{answerId} {
+        allow create: if get(/databases/$(database)/documents/exits/$(token)).data.open == true
+          && request.resource.data.keys().hasOnly(['alias', 'values', 'at'])
+          && request.resource.data.alias is string
+          && request.resource.data.alias.size() > 0
+          && request.resource.data.alias.size() <= 30
+          && request.resource.data.values is list
+          && request.resource.data.values.size() <= 5
+          && request.resource.data.at is int;
+        allow read, delete: if request.auth != null
+          && get(/databases/$(database)/documents/exits/$(token)).data.ownerUid == request.auth.uid;
+      }
+    }
+
     match /users/{uid} {
       allow read, write: if isOwner(uid);
 
@@ -131,6 +160,11 @@ service cloud.firestore {
 
       // Course plans (årsplaner), one per level
       match /plans/{level} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // The answers to the teacher's exit tickets
+      match /exits/{token} {
         allow read, write: if isOwner(uid);
       }
     }

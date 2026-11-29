@@ -1,3 +1,4 @@
+import type { ExitAnswer, ExitKey, ExitTicket } from '../shared/exit'
 import type { CoursePlan } from '../shared/course'
 import type { ExamInfo } from '../shared/exam'
 /**
@@ -29,6 +30,9 @@ const db = {
   sets: new Map<string, SavedSet>(),
   progression: null as Progression | null,
   plans: new Map<string, CoursePlan>(),
+  exits: new Map<string, ExitTicket>(),
+  exitKeys: new Map<string, ExitKey>(),
+  exitAnswers: new Map<string, ExitAnswer[]>(),
 }
 const listeners = new Set<() => void>()
 const emit = () => setTimeout(() => listeners.forEach((l) => l()), 0)
@@ -88,7 +92,7 @@ export async function deleteTask(_uid: string, key: string) {
   emit()
 }
 
-export async function saveSet(_uid: string, title: string, tasks: Task[], extra: { exam?: ExamInfo } = {}) {
+export async function saveSet(_uid: string, title: string, tasks: Task[], extra: { exam?: ExamInfo; substitute?: import('../shared/substitute').SubstituteInfo } = {}) {
   const key = id()
   db.sets.set(key, write({ id: key, title, createdAt: Date.now(), tasks: tasks.map(encodeTask), totalPoints: tasks.reduce((s, t) => s + taskPoints(t), 0), ...extra }))
   bumpSets(_uid, 1)
@@ -276,4 +280,43 @@ export async function copyTask(uid: string, t: Task) {
 export async function setIllustrationsPref(uid: string, on: boolean) {
   db.profiles.set(uid, { ...(db.profiles.get(uid) ?? {}), uid, illustrations: on })
   emit()
+}
+
+export async function createExit(uid: string, ticket: Omit<ExitTicket, 'ownerUid' | 'createdAt' | 'open'>, key: Pick<ExitKey, 'values' | 'answers' | 'taskIds'>) {
+  const token = `x${id()}`
+  const createdAt = Date.now()
+  db.exits.set(token, write({ ...ticket, questions: ticket.questions.map(encodeTask), ownerUid: uid, createdAt, open: true }))
+  db.exitKeys.set(token, write({ ...key, token, title: ticket.title, createdAt }))
+  emit()
+  return token
+}
+const readExit = (token: string) => {
+  const v = db.exits.get(token)
+  return v ? ({ ...clone(v), questions: v.questions.map((q) => decodeTask(clone(q))) } as ExitTicket) : null
+}
+export async function loadExit(token: string) {
+  return readExit(token)
+}
+export function useExit(token: string) {
+  return useLive(() => readExit(token)) as ExitTicket | null | undefined
+}
+export async function setExitOpen(token: string, open: boolean) {
+  const v = db.exits.get(token)
+  if (v) v.open = open
+  emit()
+}
+export async function submitExitAnswer(token: string, a: Omit<ExitAnswer, 'at'>) {
+  const t = db.exits.get(token)
+  if (!t || !t.open) throw Object.assign(new Error('closed'), { code: 'permission-denied' })
+  db.exitAnswers.set(token, [...(db.exitAnswers.get(token) ?? []), write({ ...a, at: Date.now() })])
+  emit()
+}
+export function useExitAnswers(token: string) {
+  return useLive(() => clone(db.exitAnswers.get(token) ?? [])) as ExitAnswer[]
+}
+export function useExitKey(_uid: string, token: string) {
+  return useLive(() => (db.exitKeys.has(token) ? clone(db.exitKeys.get(token)!) : null)) as ExitKey | null | undefined
+}
+export function useMyExits(_uid: string) {
+  return useLive(() => clone([...db.exitKeys.values()].sort((a, b) => b.createdAt - a.createdAt))) as ExitKey[]
 }

@@ -1,5 +1,6 @@
 import type { CoursePlan } from '../shared/course'
 import type { ExamInfo } from '../shared/exam'
+import type { ExitAnswer, ExitKey, ExitTicket } from '../shared/exit'
 import {
   addDoc,
   collection,
@@ -98,7 +99,7 @@ export async function updateTask(uid: string, task: Task): Promise<void> {
 export const deleteTask = (_uid: string, id: string) => deleteDoc(doc(tasksCol(), id))
 
 /** Saves a frozen copy of the tasks; later edits in the bank do not change it. */
-export async function saveSet(uid: string, title: string, tasks: Task[], extra: { exam?: ExamInfo } = {}): Promise<string> {
+export async function saveSet(uid: string, title: string, tasks: Task[], extra: { exam?: ExamInfo; substitute?: import('../shared/substitute').SubstituteInfo } = {}): Promise<string> {
   const ref = await addDoc(
     setsCol(uid),
     clean({ title, createdAt: Date.now(), tasks: tasks.map(encodeTask), totalPoints: tasks.reduce((s, t) => s + taskPoints(t), 0), ...extra }),
@@ -448,3 +449,75 @@ export async function copyTask(uid: string, t: Task): Promise<string> {
 }
 
 export const setIllustrationsPref = (uid: string, on: boolean) => setDoc(profileDoc(uid), { uid, illustrations: on }, { merge: true })
+
+// ---- exit tickets: public questions, answers from students without login, key kept by the teacher
+
+const exitDoc = (token: string) => doc(db, 'exits', token)
+
+export async function createExit(uid: string, ticket: Omit<ExitTicket, 'ownerUid' | 'createdAt' | 'open'>, key: Pick<ExitKey, 'values' | 'answers' | 'taskIds'>): Promise<string> {
+  const token = newToken()
+  const createdAt = Date.now()
+  await setDoc(exitDoc(token), clean({ ...ticket, questions: ticket.questions.map(encodeTask), ownerUid: uid, createdAt, open: true }))
+  await setDoc(doc(db, 'users', uid, 'exits', token), clean({ ...key, token, title: ticket.title, createdAt }))
+  return token
+}
+
+export async function loadExit(token: string): Promise<ExitTicket | null> {
+  const snap = await getDoc(exitDoc(token))
+  if (!snap.exists()) return null
+  const v = snap.data() as ExitTicket
+  return { ...v, questions: v.questions.map(decodeTask) }
+}
+
+export function useExit(token: string) {
+  const [t, setT] = useState<ExitTicket | null | undefined>(undefined)
+  useEffect(
+    () =>
+      onSnapshot(
+        exitDoc(token),
+        (snap) => {
+          if (!snap.exists()) return setT(null)
+          const v = snap.data() as ExitTicket
+          setT({ ...v, questions: v.questions.map(decodeTask) })
+        },
+        () => setT(null),
+      ),
+    [token],
+  )
+  return t
+}
+
+export const setExitOpen = (token: string, open: boolean) => updateDoc(exitDoc(token), { open })
+
+export const submitExitAnswer = (token: string, a: Omit<ExitAnswer, 'at'>) =>
+  addDoc(collection(db, 'exits', token, 'answers'), { alias: a.alias, values: a.values, at: Date.now() })
+
+export function useExitAnswers(token: string) {
+  const [rows, setRows] = useState<ExitAnswer[]>([])
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'exits', token, 'answers'), orderBy('at')), (snap) => setRows(snap.docs.map((d) => d.data() as ExitAnswer)), () =>
+        setRows([]),
+      ),
+    [token],
+  )
+  return rows
+}
+
+export function useExitKey(uid: string, token: string) {
+  const [k, setK] = useState<ExitKey | null | undefined>(undefined)
+  useEffect(() => onSnapshot(doc(db, 'users', uid, 'exits', token), (snap) => setK(snap.exists() ? (snap.data() as ExitKey) : null)), [uid, token])
+  return k
+}
+
+export function useMyExits(uid: string) {
+  const [rows, setRows] = useState<ExitKey[] | undefined>(undefined)
+  useEffect(
+    () =>
+      onSnapshot(query(collection(db, 'users', uid, 'exits'), orderBy('createdAt', 'desc'), limit(10)), (snap) =>
+        setRows(snap.docs.map((d) => d.data() as ExitKey)),
+      ),
+    [uid],
+  )
+  return rows
+}

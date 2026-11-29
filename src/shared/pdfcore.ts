@@ -1,5 +1,6 @@
 import { copyrightLine, LICENSE_LINE } from './license'
 import { sectionRanges } from './exam'
+import { planLessons } from './substitute'
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib'
 import { estMinutes, pointRows, type SavedSet, type Task, partLabel, taskPoints } from './domain'
@@ -603,6 +604,72 @@ export async function pointTablePdf(set: SavedSet, fonts: FontBytes): Promise<Ui
     }
   }
   w.footer(set.title, 'Pointtabel')
+  return w.pdf.save()
+}
+
+/** 4. For a substitute teacher: the plan lesson by lesson, the teacher's note and short answers. */
+export async function substitutePdf(set: SavedSet, fonts: FontBytes): Promise<Uint8Array> {
+  const info = set.substitute
+  const w = await open(fonts, `Vikarark – ${set.title}`)
+  header(w, 'Vikarark · Matematik', [info?.className, info?.date, set.title].filter(Boolean).join(' · '))
+  if (!info) {
+    w.footer(set.title, 'Vikarark')
+    return w.pdf.save()
+  }
+  const plans = planLessons(set.tasks, info)
+  w.text(
+    `${info.lessons} ${info.lessons === 1 ? 'lektion' : 'lektioner'} à ${info.minutesPerLesson} min · ${set.tasks.length} opgaver i elevernes opgavesæt`,
+    M,
+    { size: 10.5, color: SOFT },
+  )
+  w.y -= 18
+  if (info.note.trim()) {
+    const lines = w.layout(info.note.trim(), w.regular, 10.5, w.width - 24)
+    const h = w.height(lines) + 30
+    w.ensure(h)
+    w.page.drawRectangle({ x: M, y: w.y - h, width: w.width, height: h, color: BAND })
+    w.page.drawRectangle({ x: M, y: w.y - h, width: 3, height: h, color: INK })
+    w.y -= 8
+    w.text('Besked fra læreren', M + 12, { font: w.bold, size: 10.5 })
+    w.y -= 16
+    w.drawLines(lines, M + 12)
+    w.y -= 14
+  }
+  for (const p of plans) {
+    w.ensure(90)
+    w.y -= 6
+    w.text(`Lektion ${p.lesson}`, M, { font: w.bold, size: 13 })
+    w.y -= 18
+    for (const st of p.steps) {
+      const lines = w.layout(st.text, w.regular, 10.5, w.width - 70)
+      w.ensure(w.height(lines) + 4)
+      if (st.minutes) w.text(`${st.minutes} min`, M, { size: 10.5, color: SOFT })
+      w.drawLines(lines, M + 70)
+      w.y -= 4
+    }
+    w.y -= 6
+    w.hline(w.y)
+    w.y -= 12
+  }
+  w.ensure(60)
+  w.y -= 6
+  w.text('Facit', M, { font: w.bold, size: 13 })
+  w.y -= 18
+  set.tasks.forEach((t, i) => {
+    w.ensure(30)
+    w.text(`Opgave ${i + 1} · ${t.title}`, M, { font: w.bold, size: 10.5 })
+    w.y -= 15
+    t.parts.forEach((part, j) => {
+      const label = partLabel(i + 1, j, t.parts.length) || `${i + 1}`
+      const lines = w.layout(part.answer, w.regular, 10, w.width - 50)
+      w.ensure(w.height(lines) + 2)
+      w.text(label, M + 8, { font: w.bold, size: 10 })
+      w.drawLines(lines, M + 50)
+      w.y -= 2
+    })
+    w.y -= 8
+  })
+  w.footer(set.title, 'Vikarark')
   return w.pdf.save()
 }
 
