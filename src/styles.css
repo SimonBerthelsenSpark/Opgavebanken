@@ -353,3 +353,10 @@ dialog.terms p { margin: 0; line-height: 1.5; }
 
 .preview-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
 .pdf-preview { width: 100%; height: min(80vh, 1000px); border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-bottom: 16px; }
+
+.insets { position: relative; display: inline-block; }
+.badge.sets { border: 1px solid var(--line); background: #eef3f8; color: var(--ink); cursor: pointer; font: inherit; font-size: 12px; }
+.badge.sets:hover { background: #e2eaf3; }
+.insets-menu { position: absolute; left: 0; top: calc(100% + 4px); z-index: 15; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px; min-width: 240px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 8px 24px rgba(30, 43, 58, 0.12); }
+.insets-menu a { padding: 6px 8px; border-radius: 6px; text-decoration: none; color: var(--ink); font-size: 14px; }
+.insets-menu a:hover { background: var(--paper); }

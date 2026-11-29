@@ -24,6 +24,7 @@ import {
   useCollections,
   useReports,
   useTasks,
+  useSets,
 } from '../store'
 
 export function BankPage({
@@ -54,17 +55,30 @@ export function BankPage({
   const all = tasks ?? []
   const byId = useMemo(() => new Map(all.map((t) => [t.id, t])), [all])
   const [onlyMine, setOnlyMine] = useSessionState<boolean>('ob.onlyMine', false)
+  // which of the teacher's own saved sets each task is in (sets are private, so only one's own count)
+  const [inSets, setInSets] = useSessionState<'' | 'yes' | 'no'>('ob.inSets', '')
+  const sets = useSets(uid)
+  const setsByTask = useMemo(() => {
+    const m = new Map<string, SetRef[]>()
+    for (const s of sets ?? [])
+      for (const t of s.tasks) {
+        const list = m.get(t.id) ?? []
+        if (!list.some((x) => x.id === s.id)) list.push({ id: s.id, title: s.title, createdAt: s.createdAt })
+        m.set(t.id, list)
+      }
+    return m
+  }, [sets])
   const [sort, setSort] = useSessionState<'new' | 'used' | 'level'>('ob.sort', 'new')
   const collections = useCollections(uid)
   const [colFilter, setColFilter] = useSessionState<string>('ob.collection', '')
   const favIds = new Set(collections.find((c) => c.id === FAVOURITES)?.taskIds ?? [])
   const colIds = colFilter ? new Set(collections.find((c) => c.id === colFilter)?.taskIds ?? []) : null
   const visible = useMemo(() => {
-    const list = all.filter((t) => matches(t, filters) && (!onlyMine || t.ownerUid === uid) && (!colIds || colIds.has(t.id)))
+    const list = all.filter((t) => matches(t, filters) && (!onlyMine || t.ownerUid === uid) && (!colIds || colIds.has(t.id)) && (!inSets || setsByTask.has(t.id) === (inSets === 'yes')))
     if (sort === 'used') return [...list].sort((a, b) => (b.usedCount ?? 0) - (a.usedCount ?? 0) || b.createdAt - a.createdAt)
     if (sort === 'level') return [...list].sort((a, b) => a.grade - b.grade || (a.niveau ?? '').localeCompare(b.niveau ?? '') || a.topic.localeCompare(b.topic, 'da'))
     return list
-  }, [all, filters, onlyMine, uid, sort, colFilter, collections])
+  }, [all, filters, onlyMine, uid, sort, colFilter, collections, inSets, setsByTask])
   // the first time per session, the bank opens on the teacher's own level
   useEffect(() => {
     if (preferred && !sessionStorage.getItem('ob.levelApplied')) {
@@ -83,7 +97,7 @@ export function BankPage({
   // long lists are shown 50 at a time; changing filters or sorting starts from the top again
   const PAGE = 50
   const [shown, setShown] = useState(PAGE)
-  useEffect(() => setShown(PAGE), [filters, onlyMine, sort, colFilter])
+  useEffect(() => setShown(PAGE), [filters, onlyMine, sort, colFilter, inSets])
   const page = visible.slice(0, shown)
   const allVisibleSelected = visible.length > 0 && visible.every((t) => selectedSet.has(t.id))
   const toggleAllVisible = () =>
@@ -206,17 +220,26 @@ export function BankPage({
             Slet samling
           </button>
         )}
+        <label className="field">
+          <span className="field-label">Mine sæt</span>
+          <select aria-label="Med i mine sæt" value={inSets} onChange={(e) => setInSets(e.target.value as '' | 'yes' | 'no')}>
+            <option value="">Alle opgaver</option>
+            <option value="yes">Med i mine sæt</option>
+            <option value="no">Ikke brugt i mine sæt</option>
+          </select>
+        </label>
         <label className="inline mine">
           <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} /> Kun mine opgaver
         </label>
         <button
           type="button"
           className="btn outline"
-          disabled={!filtersActive(filters) && !onlyMine && !colFilter}
+          disabled={!filtersActive(filters) && !onlyMine && !colFilter && !inSets}
           onClick={() => {
             setFilters(EMPTY_FILTERS)
             setOnlyMine(false)
             setColFilter('')
+            setInSets('')
           }}
         >
           Nulstil filtre
@@ -333,6 +356,7 @@ export function BankPage({
                 <BankRow
                   key={t.id}
                   task={t}
+                  inSets={setsByTask.get(t.id) ?? []}
                   checked={selectedSet.has(t.id)}
                   onToggle={() => toggle(t.id)}
                   open={open === t.id}
@@ -385,6 +409,7 @@ export function BankPage({
                   setFilters(EMPTY_FILTERS)
                   setOnlyMine(false)
                   setColFilter('')
+                  setInSets('')
                 }}
               >
                 Vis alle {all.length} opgaver
@@ -418,6 +443,7 @@ function BankRow(props: {
   onFavourite: () => void
   collections: Collection[]
   onCopy: () => Promise<void>
+  inSets: SetRef[]
 }) {
   const { task: t } = props
   const { on: pictures } = useIllustrations()
@@ -450,6 +476,7 @@ function BankRow(props: {
           {flagged && <span className="badge check">Tjek</span>}
           {t.editedByTeacher && <span className="badge quiet">Rettet</span>}
           {!props.mine && <span className="badge quiet">Kollega</span>}
+          {props.inSets.length > 0 && <InSetsBadge sets={props.inSets} />}
           <QualityBadges task={t} />
           {props.reports.length > 0 && (
             <span className="badge check" title={props.reports.map((r) => r.message).join('\n')}>
@@ -632,5 +659,38 @@ function CollectionPicker({ uid, taskId, collections }: { uid: string; taskId: s
       </label>
       {inCols.length > 0 && <span className="hint">Ligger i: {inCols.map((c) => c.name).join(', ')}</span>}
     </div>
+  )
+}
+
+type SetRef = { id: string; title: string; createdAt: number }
+
+/** "I 2 sæt": opens a small list of the teacher's saved sets that contain the task. */
+function InSetsBadge({ sets }: { sets: SetRef[] }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="insets" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget as Node) && setOpen(false)}>
+      <button type="button" className="badge sets" aria-expanded={open} onClick={() => setOpen((o) => !o)} title="Se hvilke af dine sæt opgaven er med i">
+        I {sets.length} {sets.length === 1 ? 'sæt' : 'sæt'} ▾
+      </button>
+      {open && (
+        <span className="insets-menu" role="menu">
+          <span className="field-label">Med i dine sæt</span>
+          {sets.map((s) => (
+            <a
+              key={s.id}
+              role="menuitem"
+              href={`/saet/${s.id}`}
+              onClick={(e) => {
+                e.preventDefault()
+                navigate(`/saet/${s.id}`)
+              }}
+            >
+              {s.title}
+              <span className="muted small"> · {new Date(s.createdAt).toLocaleDateString('da-DK')}</span>
+            </a>
+          ))}
+        </span>
+      )}
+    </span>
   )
 }
