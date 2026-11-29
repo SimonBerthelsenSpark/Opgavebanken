@@ -179,6 +179,14 @@ try {
   await waitText('12 opgaver er gemt i banken')
   const rows = await page.$$eval('table.bank tbody tr', (r) => r.length)
   check('12 opgaver gemt i banken', rows === 12)
+  for (const width of [1600, 1324, 900, 420]) {
+    await page.setViewport({ width, height: 700 })
+    await sleep(200)
+    const scroll = await page.$eval('.tabs', (t) => t.scrollWidth > t.clientWidth + 1 && getComputedStyle(t).scrollbarWidth !== 'none')
+    if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/menu-${width}.png`, clip: { x: 0, y: 0, width, height: 130 } })
+    check(`Menuen har ingen synlig scrollbar ved ${width}px`, !scroll)
+  }
+  await page.setViewport({ width: 1300, height: 1000 })
   await page.waitForFunction(() => document.querySelectorAll('table.bank .thumb img').length >= 12, { timeout: 30000 })
   check('Nye opgaver får automatisk en illustration', true)
   await clickText('Billeder til')
@@ -499,6 +507,7 @@ try {
   check('“Lav variant” laver en sværere variant, der kan gemmes', variantTitle.includes('(svær)'), variantTitle)
 
   // ---- admin menu
+  await page.click('details.account summary')
   await clickText('Log ud')
   await clickText('Opret en ny konto')
   await page.type('input[type=email]', `admin${Date.now()}@admin.test`)

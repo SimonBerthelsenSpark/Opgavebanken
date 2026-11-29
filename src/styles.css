@@ -60,15 +60,25 @@ a { color: var(--ink); }
 .wordmark { font-weight: 600; font-size: 17px; text-decoration: none; letter-spacing: -0.01em; white-space: nowrap; }
 .wordmark small { font-weight: 400; font-size: 12px; color: var(--ink-soft); margin-left: 6px; }
 .wordmark.big { font-size: 26px; margin: 0 0 8px; }
-.tabs { display: flex; gap: 20px; overflow-x: auto; height: 100%; flex: 1; }
+.tabs { display: flex; gap: 20px; height: 100%; flex: 1; min-width: 0; }
 .tabs a { display: flex; align-items: center; height: 100%; color: var(--ink-soft); text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; border-bottom: 2px solid transparent; }
 .tabs a:hover { color: var(--ink); }
 .tabs a[aria-current='page'] { color: var(--ink); font-weight: 600; border-bottom-color: var(--saffron); }
-.user { display: flex; align-items: center; gap: 8px; }
-@media (max-width: 767px) {
-  .topbar-inner { flex-wrap: wrap; height: auto; padding-top: 8px; gap: 8px; }
-  .tabs { order: 3; flex-basis: 100%; height: 44px; }
-  .user .muted { display: none; }
+.user { display: flex; align-items: center; gap: 6px; flex-shrink: 0; margin-left: auto; }
+.account { position: relative; }
+.account summary { list-style: none; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-weight: 600; font-size: 14px; }
+.account summary::-webkit-details-marker { display: none; }
+.account[open] summary { box-shadow: 0 0 0 3px var(--saffron); }
+.account-menu { position: absolute; right: 0; top: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; min-width: 220px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 8px 24px rgba(30, 43, 58, 0.12); z-index: 20; }
+.account-email { font-size: 14px; word-break: break-all; margin-bottom: 4px; }
+/* not room for everything on one line: the tabs get their own row instead of a scrollbar */
+@media (max-width: 1180px) {
+  .topbar-inner { flex-wrap: wrap; height: auto; padding-top: 8px; gap: 8px 16px; }
+  .tabs { order: 3; flex-basis: 100%; height: 44px; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+}
+@media (max-width: 600px) {
+  .pic-label { display: none; }
 }
 
 .page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
