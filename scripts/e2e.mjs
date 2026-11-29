@@ -189,10 +189,10 @@ try {
   await page.setViewport({ width: 1300, height: 1000 })
   await page.waitForFunction(() => document.querySelectorAll('table.bank .thumb img').length >= 12, { timeout: 30000 })
   check('Nye opgaver får automatisk en illustration', true)
-  await clickText('Billeder til')
+  await page.click('.pic-toggle input')
   await sleep(300)
   const thumbsOff = await page.$$eval('table.bank .thumb', (x) => x.length)
-  await clickText('Billeder fra')
+  await page.click('.pic-toggle input')
   await sleep(300)
   check('Illustrationer kan slås fra og til', thumbsOff === 0 && (await page.$$eval('table.bank .thumb img', (x) => x.length)) >= 12)
   // ---- shared bank: a colleague's task is visible and usable, but not editable

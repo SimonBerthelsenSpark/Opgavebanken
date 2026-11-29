@@ -57,12 +57,83 @@ export function layoutFigure(fig: Figure, maxW: number, maxH: number, fontSize =
   const b = bbox(fig)
   const bw = b.maxX - b.minX
   const bh = b.maxY - b.minY
-  // room for the longest label on the left and right of the drawing
-  const longest = Math.max(0, ...fig.shapes.flatMap((s) => [...s.sideLabels, s.label].map((l) => l.trim().length)))
-  const PX = Math.max(PAD, fontSize * 1.4 + longest * fontSize * 0.62)
-  const scale = Math.min((maxW - 2 * PX) / bw, (maxH - 2 * PAD) / bh, 60)
-  const width = bw * scale + 2 * PX
-  const height = bh * scale + 2 * PAD
+  // Start with the drawing filling the box, then shrink it until drawing plus labels fit. Labels do
+  // not scale, so reserving room for the longest label up front made figures with long labels tiny.
+  let scale = Math.max(Math.min((maxW - 2 * PAD) / bw, (maxH - 2 * PAD) / bh, 60), 1e-6)
+  let l = fitToBox(drawPlain(fig, b, scale, fontSize))
+  for (let i = 0; i < 12 && (l.width > maxW + 0.5 || l.height > maxH + 0.5); i++) {
+    scale *= Math.min(0.92, Math.max(0.5, Math.min(maxW / l.width, maxH / l.height)))
+    l = fitToBox(drawPlain(fig, b, scale, fontSize))
+  }
+  return l
+}
+
+/** Pushes labels that would overlap each other apart (later labels move down or up). */
+function separateLabels(l: FigureLayout) {
+  const texts = l.prims.filter((p): p is Extract<Prim, { k: 'text' }> => p.k === 'text')
+  const box = (t: Extract<Prim, { k: 'text' }>) => {
+    const w = textWidth(t.s, l.fontSize)
+    const x0 = t.anchor === 'start' ? t.x : t.anchor === 'end' ? t.x - w : t.x - w / 2
+    return { x0, x1: x0 + w, y0: t.y - l.fontSize, y1: t.y + l.fontSize * 0.3 }
+  }
+  for (let i = 1; i < texts.length; i++) {
+    for (let tries = 0; tries < 6; tries++) {
+      const a = box(texts[i])
+      const hit = texts.slice(0, i).map(box).find((b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1)
+      if (!hit) break
+      texts[i].y = a.y0 + l.fontSize * 0.5 > (hit.y0 + hit.y1) / 2 ? hit.y1 + l.fontSize : hit.y0 - l.fontSize * 0.35
+    }
+  }
+}
+
+const textWidth = (s: string, fontSize: number) => s.length * fontSize * 0.56
+
+/** Moves everything so that lines and labels start just inside the top-left corner, and sizes the box to them. */
+function fitToBox(l: FigureLayout): FigureLayout {
+  separateLabels(l)
+  let minX = Infinity
+  let minY = Infinity
+  let maxX = -Infinity
+  let maxY = -Infinity
+  const add = (x: number, y: number) => {
+    minX = Math.min(minX, x)
+    minY = Math.min(minY, y)
+    maxX = Math.max(maxX, x)
+    maxY = Math.max(maxY, y)
+  }
+  for (const p of l.prims) {
+    if (p.k === 'poly') p.pts.forEach(([x, y]) => add(x, y))
+    else if (p.k === 'circle') {
+      add(p.cx - p.r, p.cy - p.r)
+      add(p.cx + p.r, p.cy + p.r)
+    } else if (p.k === 'dot') add(p.cx, p.cy)
+    else if (p.k === 'gridline') {
+      add(p.x1, p.y1)
+      add(p.x2, p.y2)
+    } else {
+      const w = textWidth(p.s, l.fontSize)
+      const x0 = p.anchor === 'start' ? p.x : p.anchor === 'end' ? p.x - w : p.x - w / 2
+      add(x0, p.y - l.fontSize)
+      add(x0 + w, p.y + l.fontSize * 0.3)
+    }
+  }
+  if (!Number.isFinite(minX)) return l
+  const M = 8
+  const dx = M - minX
+  const dy = M - minY
+  const prims: Prim[] = l.prims.map((p) => {
+    if (p.k === 'poly') return { ...p, pts: p.pts.map(([x, y]) => [x + dx, y + dy] as [number, number]) }
+    if (p.k === 'circle' || p.k === 'dot') return { ...p, cx: p.cx + dx, cy: p.cy + dy }
+    if (p.k === 'gridline') return { ...p, x1: p.x1 + dx, y1: p.y1 + dy, x2: p.x2 + dx, y2: p.y2 + dy }
+    return { ...p, x: p.x + dx, y: p.y + dy }
+  })
+  return { ...l, prims, width: maxX - minX + 2 * M, height: maxY - minY + 2 * M }
+}
+
+function drawPlain(fig: Figure, b: ReturnType<typeof bbox>, scale: number, fontSize: number): FigureLayout {
+  const PX = PAD
+  const width = (b.maxX - b.minX) * scale + 2 * PX
+  const height = (b.maxY - b.minY) * scale + 2 * PAD
   const X = (x: number) => PX + (x - b.minX) * scale
   const Y = (y: number) => PAD + (b.maxY - y) * scale // maths y-up → screen y-down
   const prims: Prim[] = []
@@ -124,7 +195,15 @@ export function layoutFigure(fig: Figure, maxW: number, maxH: number, fontSize =
           weight: 0.8,
         })
       }
-      if (s.label.trim()) textAt(cx, cy, s.label.trim())
+      const name = s.label.trim()
+      if (name) {
+        const xs = pts.map((p) => p[0])
+        const ys = pts.map((p) => p[1])
+        const roomy = Math.max(...xs) - Math.min(...xs) > textWidth(name, fontSize) * 1.6 && Math.max(...ys) - Math.min(...ys) > fontSize * 2.5
+        // a name that does not fit inside its shape goes just above it
+        if (roomy) textAt(cx, cy, name)
+        else textAt((Math.max(...xs) + Math.min(...xs)) / 2, Math.min(...ys) - off, name)
+      }
     } else if (s.kind === 'segment' && pts.length >= 2) {
       const [a, bpt] = pts
       prims.push({ k: 'poly', pts: [a, bpt], closed: false, dashed: s.dashed, weight: 1.1 })

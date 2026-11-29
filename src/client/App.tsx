@@ -172,34 +172,10 @@ function Shell({ user, path }: { user: User; path: string }) {
             ))}
           </nav>
           <div className="user">
-            <button
-              type="button"
-              className={`btn ghost sm pic-toggle${pictures ? " on" : ""}`}
-              aria-pressed={pictures}
-              onClick={illustrations.toggle}
-              title={
-                pictures
-                  ? "Illustrationer er slået til. Klik for at slå dem fra."
-                  : "Illustrationer er slået fra. Klik for at slå dem til."
-              }
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              >
-                <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-                <circle cx="5.5" cy="6.5" r="1.5" />
-                <path d="m2 12 4-4 3 3 2-2 3 3" />
-              </svg>
-              <span className="pic-label">
-                Billeder {pictures ? "til" : "fra"}
-              </span>
-            </button>
+            <label className="pic-toggle" title="Vis AI-illustrationer ved opgaverne og på elevarkene">
+              <input type="checkbox" checked={pictures} onChange={illustrations.toggle} />
+              <span className="pic-label">Vis billeder</span>
+            </label>
             {preferred && (
               <a
                 href="/velkommen"
