@@ -362,9 +362,25 @@ export function BankPage({
               ))}
             </tbody>
           </table>
-          <p className="muted small">
-            Viser {visible.length} af {all.length} opgaver.
-          </p>
+          <div className="bank-foot">
+            <span className="muted small">
+              Viser <strong>{visible.length}</strong> af {all.length} opgaver
+              {visible.length < all.length && ' — resten er skjult af filtrene ovenfor'}.
+            </span>
+            {visible.length < all.length && (
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => {
+                  setFilters(EMPTY_FILTERS)
+                  setOnlyMine(false)
+                  setColFilter('')
+                }}
+              >
+                Vis alle {all.length} opgaver
+              </button>
+            )}
+          </div>
         </div>
       )}
     </>

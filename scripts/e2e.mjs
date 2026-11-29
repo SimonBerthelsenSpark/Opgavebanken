@@ -392,6 +392,15 @@ try {
   check('QR-kode til den digitale udgave står på elevarket', again.elev.includes('Digital udgave'))
   const imgs = execFileSync('pdfimages', ['-list', `${OUT}/genaabnet-elev.pdf`]).toString().split('\n').filter((l) => /\bjpeg\b|\bimage\b/.test(l)).length
   check('Illustrationerne kommer med på elevarket', imgs >= 2, `${imgs} billeder i PDF'en`)
+  await clickText('Uden billeder')
+  await sleep(300)
+  const headerOff = await page.$eval('.pic-toggle input', (i) => !i.checked)
+  const plain = await downloadOne('Elevens opgavesæt', 'Elevark', '.pdf')
+  const plainImgs = execFileSync('pdfimages', ['-list', plain]).toString().split('\n').filter((l) => /\bjpeg\b/.test(l)).length
+  check('"Uden billeder" giver elevark uden billeder og følger Vis billeder i toppen', headerOff && plainImgs === 0, `${plainImgs} billeder`)
+  await clickText('Med billeder')
+  await sleep(300)
+  if (process.env.SHOTS) await (await page.$('section.downloads')).screenshot({ path: `${OUT}/downloads.png` })
 
   // ---- random set of 4 (no AI call)
   await go('/')

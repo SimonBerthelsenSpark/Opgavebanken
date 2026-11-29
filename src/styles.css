@@ -334,3 +334,9 @@ details summary { cursor: pointer; font-size: 13px; color: var(--ink-soft); marg
 .pic-toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--ink); cursor: pointer; padding: 4px 8px; border-radius: 6px; user-select: none; }
 .pic-toggle:hover { background: var(--paper); }
 .pic-toggle input { width: 16px; height: 16px; accent-color: var(--ink); margin: 0; cursor: pointer; }
+
+.bank-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 4px 0; flex-wrap: wrap; }
+.seg { display: inline-flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--surface); }
+.seg .field-label { padding: 0 10px; margin: 0; }
+.seg button { border: 0; border-left: 1px solid var(--line); background: transparent; padding: 7px 12px; font: inherit; font-size: 14px; color: var(--ink-soft); cursor: pointer; }
+.seg button.on { background: var(--ink); color: #fff; font-weight: 600; }

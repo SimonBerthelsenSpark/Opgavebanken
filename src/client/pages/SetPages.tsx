@@ -155,8 +155,8 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
   const [busy, setBusy] = useState<Kind | 'all' | 'elev-word' | 'laerer-word' | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [title, setTitle] = useState('')
-  const { on: picturesOn } = useIllustrations()
-  const [withPictures, setWithPictures] = useState(picturesOn)
+  // downloads follow the 'Vis billeder' setting at the top of the page
+  const { on: withPictures, toggle: togglePictures } = useIllustrations()
 
   useEffect(() => {
     loadSet(uid, id).then((s) => {
@@ -234,9 +234,15 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
         <div className="downloads-head">
           <h2>Download</h2>
           {set.tasks.some((t) => t.illustration) && (
-            <label className="inline small">
-              <input type="checkbox" checked={withPictures} onChange={(e) => setWithPictures(e.target.checked)} /> Med illustrationer på elevarket
-            </label>
+            <div className="seg" role="radiogroup" aria-label="Billeder på elevarket">
+              <span className="field-label">Elevark</span>
+              <button type="button" role="radio" aria-checked={withPictures} className={withPictures ? 'on' : ''} onClick={() => !withPictures && togglePictures()}>
+                Med billeder
+              </button>
+              <button type="button" role="radio" aria-checked={!withPictures} className={!withPictures ? 'on' : ''} onClick={() => withPictures && togglePictures()}>
+                Uden billeder
+              </button>
+            </div>
           )}
           <button type="button" className="btn primary" onClick={downloadAll} disabled={Boolean(busy)}>
             <DownloadIcon /> {busy === 'all' ? 'Henter …' : 'Download alle tre'}
