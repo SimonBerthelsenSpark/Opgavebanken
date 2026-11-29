@@ -1,4 +1,5 @@
 import { copyrightLine, LICENSE_LINE } from './license'
+import { sectionRanges } from './exam'
 import fontkit from '@pdf-lib/fontkit'
 import { PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib'
 import { estMinutes, pointRows, type SavedSet, type Task, partLabel, taskPoints } from './domain'
@@ -401,14 +402,24 @@ export async function studentPdf(
     ['Dato', 90],
   ])
   const mins = set.tasks.reduce((m, t) => m + estMinutes(t), 0)
-  w.text(`Opgavesættet har ${set.tasks.length} opgaver og giver i alt ${pts(total)}. Forventet tid: ca. ${mins} minutter.`, M, { size: 10, color: SOFT })
-  w.y -= 16
-  w.hline(w.y)
-  w.y -= 14
+  const sections = set.exam ? sectionRanges(set.exam, set.tasks) : null
+  if (sections && set.exam) examCover(w, set.exam.label === set.title ? '' : set.exam.label, sections)
+  else {
+    w.text(`Opgavesættet har ${set.tasks.length} opgaver og giver i alt ${pts(total)}. Forventet tid: ca. ${mins} minutter.`, M, { size: 10, color: SOFT })
+    w.y -= 16
+    w.hline(w.y)
+    w.y -= 14
+  }
 
   const textX = M + 26
   const textW = w.width - 26 - 46
   set.tasks.forEach((task, i) => {
+    const sec = sections?.find((x) => x.start === i && x.count > 0)
+    if (sec) {
+      // every part of an exam starts on a new page
+      w.newPage()
+      sectionHead(w, sec, true)
+    }
     const n = i + 1
     const headTitle = `Opgave ${n}  ·  ${task.title}`
     const pic = task.illustration ? pics.get(task.illustration) : undefined
@@ -470,7 +481,13 @@ export async function teacherPdf(set: SavedSet, fonts: FontBytes): Promise<Uint8
 
   const ix = M + 26
   const iw = w.width - 26
+  const sections = set.exam ? sectionRanges(set.exam, set.tasks) : null
   set.tasks.forEach((task, i) => {
+    const sec = sections?.find((x) => x.start === i && x.count > 0)
+    if (sec) {
+      if (i > 0) w.newPage()
+      sectionHead(w, sec, false)
+    }
     const n = i + 1
     const intro = task.intro ? w.layout(task.intro, w.regular, 9.5, w.width) : []
     const fig = w.figure(task, w.width, 140, false)
@@ -575,6 +592,62 @@ export async function pointTablePdf(set: SavedSet, fonts: FontBytes): Promise<Ui
   w.y -= RH
   w.hline(w.y, M, M + w.width, INK, 1.2)
   verticals(top, w.y)
+  if (set.exam) {
+    // points per part, since each part of an exam gets its own mark
+    w.y -= 22
+    for (const sec of sectionRanges(set.exam, set.tasks)) {
+      w.ensure(22)
+      w.text(`${sec.title}:`, M, { font: w.bold, size: 10.5 })
+      w.text(`______ af ${sec.points} point`, A4[0] - M, { size: 10.5, right: true })
+      w.y -= 20
+    }
+  }
   w.footer(set.title, 'Pointtabel')
   return w.pdf.save()
+}
+
+type Section = ReturnType<typeof sectionRanges>[number]
+
+const hours = (m: number) => (m % 60 === 0 ? `${m / 60} ${m === 60 ? 'time' : 'timer'}` : m > 60 ? `${Math.floor(m / 60)} t ${m % 60} min` : `${m} minutter`)
+
+/** The first page of an exam: what it is, its parts, times and rules. */
+function examCover(w: Writer, label: string, sections: Section[]) {
+  w.y -= 6
+  if (label) {
+    w.text(label, M, { font: w.bold, size: 14 })
+    w.y -= 26
+  } else w.y -= 8
+  for (const s of sections) {
+    w.ensure(60)
+    w.text(s.title, M, { font: w.bold, size: 11.5 })
+    w.text(`${hours(s.minutes)} · ${s.count} opgaver · ${pts(s.points)}`, A4[0] - M, { size: 10.5, right: true, color: SOFT })
+    w.y -= 16
+    w.drawLines(w.layout(s.note, w.regular, 10, w.width), M, SOFT)
+    w.y -= 12
+  }
+  const general = [
+    'Skriv tydeligt, og vis dine mellemregninger. Svar uden begrundelse kan give færre point.',
+    'Opgaverne er stillet med de letteste først i hver del. Du behøver ikke løse dem i rækkefølge.',
+    'Skriv dit navn på alle ark, du afleverer.',
+  ]
+  w.hline(w.y)
+  w.y -= 18
+  for (const g of general) {
+    w.drawLines(w.layout(`•  ${g}`, w.regular, 10.5, w.width), M)
+    w.y -= 4
+  }
+  w.y -= 8
+}
+
+/** Heading at the start of each part of an exam. */
+function sectionHead(w: Writer, s: Section, withNote: boolean) {
+  w.text(s.title, M, { font: w.bold, size: 16 })
+  w.text(`${hours(s.minutes)} · ${pts(s.points)}`, A4[0] - M, { size: 11, right: true, color: SOFT })
+  w.y -= 18
+  if (withNote) {
+    w.drawLines(w.layout(s.note, w.regular, 10, w.width), M, SOFT)
+    w.y -= 6
+  }
+  w.hline(w.y, M, A4[0] - M, INK, 1)
+  w.y -= 16
 }

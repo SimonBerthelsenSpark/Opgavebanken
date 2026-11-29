@@ -257,10 +257,20 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
     <>
       <div className="page-head">
         <h1>{set.title}</h1>
+        <button type="button" className="btn outline" onClick={() => navigate(`/tavle/saet/${encodeURIComponent(set.id)}`)}>
+          ▶ Vis på tavlen
+        </button>
         <button type="button" className="btn ghost" onClick={() => navigate('/saet')}>
           ← Alle gemte sæt
         </button>
       </div>
+      {set.exam && (
+        <p className="notice exam-note">
+          <strong>{set.exam.label}.</strong>{' '}
+          {set.exam.sections.map((s) => `${s.title}: ${s.count} opgaver, ${s.minutes} min`).join(' · ')}. Opgavesættet får en forside, og hver del
+          starter på en ny side.
+        </p>
+      )}
       <p className="notice ok" role="status">
         Sættet er gemt {new Date(set.createdAt).toLocaleString('da-DK', { dateStyle: 'long', timeStyle: 'short' })} med{' '}
         <span className="num">{set.tasks.length}</span> opgaver og <span className="num">{set.totalPoints}</span> point. Det ændrer sig

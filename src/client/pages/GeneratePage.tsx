@@ -42,6 +42,15 @@ const INITIAL: GenState = {
 
 const useGen = createGenStore<GenState>(INITIAL)
 
+/** Opens the generator with a level and topic filled in (from a course plan, for example). */
+export function prefillGeneration(level: string, topic: string, count = 6, custom?: string, difficulty?: string) {
+  if (useGen.isRunning()) return
+  useGen.set((s) => ({
+    ...s,
+    form: { ...s.form, level, levelChosen: true, topic: custom ? 'custom' : topic, count, ...(custom ? { custom } : {}), ...(difficulty ? { difficulty } : {}) },
+  }))
+}
+
 export function GeneratePage({ uid, preferred }: { uid: string; preferred?: string }) {
   const { state, setState, running, setRunning } = useGen()
   const { progression } = useProgression(uid)

@@ -1,3 +1,4 @@
+import { sectionRanges } from '../../shared/exam'
 import { copyrightLine, LICENSE_LINE } from '../../shared/license'
 import { useEffect, useState } from 'react'
 import { partLabel, type StudentSet } from '../../shared/domain'
@@ -43,6 +44,15 @@ export function StudentPage({ token }: { token: string }) {
         <ol className="set-list">
           {set.tasks.map((t, i) => (
             <li key={i} className="panel set-item">
+              {set.exam &&
+                sectionRanges(set.exam, set.tasks)
+                  .filter((s) => s.start === i && s.count > 0)
+                  .map((s) => (
+                    <div key={s.title} className="exam-part-head">
+                      <h2>{s.title}</h2>
+                      <p className="muted small">{s.note}</p>
+                    </div>
+                  ))}
               <h2 className="student-task">
                 Opgave {i + 1} · {t.title}
                 <span className="muted small num"> ({t.parts.reduce((s, p) => s + p.points, 0)} point)</span>

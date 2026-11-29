@@ -1,3 +1,5 @@
+import type { CoursePlan } from '../shared/course'
+import type { ExamInfo } from '../shared/exam'
 /**
  * In-memory stand-in for store.ts, used only by the automated browser test (`vite --mode e2e`)
  * when no Firestore emulator is available. Same exports and behaviour as store.ts, including the
@@ -26,6 +28,7 @@ const db = {
   tasks: new Map<string, Task>(),
   sets: new Map<string, SavedSet>(),
   progression: null as Progression | null,
+  plans: new Map<string, CoursePlan>(),
 }
 const listeners = new Set<() => void>()
 const emit = () => setTimeout(() => listeners.forEach((l) => l()), 0)
@@ -85,9 +88,9 @@ export async function deleteTask(_uid: string, key: string) {
   emit()
 }
 
-export async function saveSet(_uid: string, title: string, tasks: Task[]) {
+export async function saveSet(_uid: string, title: string, tasks: Task[], extra: { exam?: ExamInfo } = {}) {
   const key = id()
-  db.sets.set(key, write({ id: key, title, createdAt: Date.now(), tasks: tasks.map(encodeTask), totalPoints: tasks.reduce((s, t) => s + taskPoints(t), 0) }))
+  db.sets.set(key, write({ id: key, title, createdAt: Date.now(), tasks: tasks.map(encodeTask), totalPoints: tasks.reduce((s, t) => s + taskPoints(t), 0), ...extra }))
   bumpSets(_uid, 1)
   for (const t of tasks) {
     const stored = db.tasks.get(t.id)
@@ -126,6 +129,18 @@ function bumpSets(uid: string, by: number) {
 export function useProgression(_uid: string) {
   const progression = useLive(() => db.progression ?? DEFAULT_PROGRESSION)
   return { progression, custom: db.progression !== null }
+}
+
+export function useCoursePlan(_uid: string, level: string) {
+  return useLive(() => (db.plans.has(level) ? clone(db.plans.get(level)!) : null)) as CoursePlan | null | undefined
+}
+export async function saveCoursePlan(_uid: string, plan: CoursePlan) {
+  db.plans.set(plan.level, write({ ...plan, updatedAt: Date.now() }))
+  emit()
+}
+export async function deleteCoursePlan(_uid: string, level: string) {
+  db.plans.delete(level)
+  emit()
 }
 
 export async function saveProgression(_uid: string, grades: Progression) {

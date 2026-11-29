@@ -131,9 +131,20 @@ export function BankPage({
     <>
       <div className="page-head">
         <h1>Opgavebank</h1>
-        <button type="button" className="btn outline" onClick={() => navigate('/generer')}>
-          + Generér nye opgaver
-        </button>
+        <div className="actions">
+          <button
+            type="button"
+            className="btn ghost"
+            disabled={!visible.length}
+            title="Vis en tilfældig opgave fra listen nedenfor på tavlen"
+            onClick={() => navigate(`/tavle/opgave/${encodeURIComponent(pickRandom(visible, 1)[0].id)}`)}
+          >
+            ▶ Dagens opgave på tavlen
+          </button>
+          <button type="button" className="btn outline" onClick={() => navigate('/generer')}>
+            + Generér nye opgaver
+          </button>
+        </div>
       </div>
       {flash && (
         <p className="notice ok" role="status">
@@ -509,6 +520,11 @@ function BankRow(props: {
                 <IssueList issues={t.issues ?? []} />
                 <ReportList reports={props.reports} canResolve={props.mine || props.admin} uid={props.uid} />
                 <TaskView task={t} showGuide verified={t.verified} />
+                <div className="actions">
+                  <button type="button" className="btn outline sm" onClick={() => navigate(`/tavle/opgave/${encodeURIComponent(t.id)}`)}>
+                    ▶ Vis på tavlen
+                  </button>
+                </div>
                 <CollectionPicker uid={props.uid} taskId={t.id} collections={props.collections} />
                 <VariantBox uid={props.uid} task={t} />
                 <ReportForm onReport={props.onReport} />

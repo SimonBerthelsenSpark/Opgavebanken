@@ -17,6 +17,7 @@ import {
 } from 'docx'
 import { estMinutes, type Figure, partLabel, type SavedSet, taskPoints } from '../shared/domain'
 import { figureSvg } from '../shared/figure'
+import { sectionRanges } from '../shared/exam'
 import { tokenizeMath } from '../shared/mathtext'
 
 /**
@@ -94,6 +95,7 @@ export async function studentDocx(set: SavedSet, withPictures = true): Promise<B
     para([new TextRun({ text: `Opgavesættet har ${set.tasks.length} opgaver og giver i alt ${total} point. Forventet tid: ca. ${minutes} minutter.`, size: 20, color: '5D6875', font: 'Arial' })]),
   ]
   for (const [i, t] of set.tasks.entries()) {
+    children.push(...examSectionHeading(set, i))
     children.push(taskHeading(`Opgave ${i + 1} · ${t.title}`, `(${taskPoints(t)} point)`))
     if (withPictures && t.illustration) {
       try {
@@ -125,6 +127,7 @@ export async function teacherDocx(set: SavedSet): Promise<Blob> {
     para([new TextRun({ text: `Maksimalt ${total} point. Kun til læreren – udleveres ikke til eleverne.`, size: 20, color: '5D6875', font: 'Arial' })]),
   ]
   for (const [i, t] of set.tasks.entries()) {
+    children.push(...examSectionHeading(set, i))
     children.push(taskHeading(`Opgave ${i + 1} · ${t.title}`, `${taskPoints(t)} point · ${t.topic} · ${t.difficulty}`))
     if (t.intro) children.push(para(runs(t.intro, { size: 20, color: '5D6875' })))
     if (t.figure) children.push(await figureImage(t.figure, 300, 200))
@@ -148,4 +151,21 @@ function rightsFooter() {
       }),
     ],
   })
+}
+
+/** At the first task of each part of an exam: the part's title, time and rules, on a new page. */
+function examSectionHeading(set: SavedSet, i: number): Paragraph[] {
+  if (!set.exam) return []
+  const sec = sectionRanges(set.exam, set.tasks).find((x) => x.start === i && x.count > 0)
+  if (!sec) return []
+  const time = sec.minutes % 60 === 0 ? `${sec.minutes / 60} ${sec.minutes === 60 ? 'time' : 'timer'}` : `${sec.minutes} min`
+  return [
+    new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      pageBreakBefore: i > 0,
+      spacing: { before: 240, after: 80 },
+      children: [new TextRun({ text: `${sec.title} · ${time} · ${sec.points} point`, bold: true, size: 30, font: 'Arial', color: '1E2B3A' })],
+    }),
+    new Paragraph({ spacing: { after: 200 }, children: [new TextRun({ text: sec.note, size: 20, color: '5D6875', font: 'Arial' })] }),
+  ]
 }

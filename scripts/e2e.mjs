@@ -87,6 +87,7 @@ async function downloadOne(buttonText, start, ext) {
   let guid
   for (let i = 0; i < 160 && !guid; i++) {
     guid = downloads.done.find((g) => !handled.has(g) && (downloads.names[g] ?? '').startsWith(start) && downloads.names[g].endsWith(ext))
+    if (!guid && i > 8) guid = downloads.done.find((g) => !handled.has(g) && downloads.names[g] === 'download')
     if (!guid) await sleep(250)
   }
   if (!guid) throw new Error(`${start}${ext} blev ikke hentet`)
@@ -105,6 +106,8 @@ async function downloadAll(prefix) {
     let guid
     for (let i = 0; i < 120 && !guid; i++) {
       guid = downloads.done.find((g) => !handled.has(g) && (downloads.names[g] ?? '').startsWith(start))
+      // headless Chrome now and then saves a blob download as "download"; downloads run one at a time
+      if (!guid && i > 8) guid = downloads.done.find((g) => !handled.has(g) && downloads.names[g] === 'download')
       if (!guid) await sleep(250)
     }
     if (!guid) {
@@ -402,6 +405,32 @@ try {
   const previewOk = await page.$eval('.pdf-preview', async (d) => (await (await fetch(d.dataset.src)).arrayBuffer()).byteLength > 1000)
   check('Elevarket kan forhåndsvises på siden', previewOk)
   await clickText('Luk forhåndsvisning')
+  // ---- the board: a set on the projector
+  await clickText('▶ Vis på tavlen')
+  await page.waitForSelector('.board-body h1')
+  const b1 = await page.$eval('.board-title', (x) => x.textContent)
+  await page.keyboard.press('ArrowRight')
+  await sleep(200)
+  const b2 = await page.$eval('.board-title', (x) => x.textContent)
+  const noAnswer = (await page.$$('.board-answer')).length === 0
+  await page.keyboard.press('Space')
+  await sleep(200)
+  const answerShown = (await page.$$('.board-answer')).length === 1 && (await page.$$('.board-solution')).length === 0
+  await page.keyboard.press('Space')
+  await sleep(200)
+  const solutionShown = (await page.$$('.board-solution')).length === 1
+  const t0 = await page.$eval('.board-timer .num', (x) => x.textContent)
+  await clickText('Start')
+  await sleep(2200)
+  const t1 = await page.$eval('.board-timer .num', (x) => x.textContent)
+  await shot('15-tavle')
+  check(
+    'Tavlen: én opgave ad gangen, svar og løsning trin for trin, timer',
+    b1.includes('Opgave 1 af 5') && b2.includes('Opgave 2 af 5') && noAnswer && answerShown && solutionShown && t0 !== t1,
+    `${t0} → ${t1}`,
+  )
+  await clickText('← Tilbage')
+  await waitText('Download alle tre')
   await clickText('Læs vilkårene')
   await sleep(300)
   check('Vilkår for brug kan åbnes', await page.$eval('dialog.terms', (d) => d.open))
@@ -498,6 +527,43 @@ try {
   check('“Lav det der mangler” laver 20 opgaver fordelt fra 8. klasse og op', gapItems === 20 && gapText.includes('8. klasse') && gapText.includes('3.g – Matematik A'), `${gapItems} opgaver`)
   await clickText('Gem 20 i banken')
   await waitText('20 opgaver er gemt i banken')
+
+  // ---- an exam in the FP9 format
+  await go('/proever')
+  await clickText('Sammensæt prøven')
+  await page.waitForSelector('.exam-section')
+  const parts = await page.$$eval('.exam-section', (x) => x.map((e) => [e.querySelector('h2').textContent, e.querySelectorAll('.exam-list li').length]))
+  await shot('16-proeve')
+  check('Prøve i FP9-format: del uden og del med hjælpemidler', parts.length === 2 && parts[0][0].includes('Uden') && parts[1][0].includes('Med') && parts[1][1] > 0, JSON.stringify(parts))
+  await clickText('Gem prøven')
+  await waitText('Download alle tre')
+  const exam = await downloadAll('proeve')
+  check(
+    'Prøvens opgavesæt har forside og dele, og pointtabellen point pr. del',
+    exam.elev.includes('Terminsprøve i matematik') && exam.elev.includes('Del 2 · Med hjælpemidler') && exam.elev.includes('3 timer') && exam.point.includes('Del 1 · Uden hjælpemidler'),
+  )
+
+  // ---- course plan for the year
+  await go('/forloeb')
+  await page.select('select[aria-label="Klassetrin"]', '5')
+  await sleep(300)
+  await clickText('Lav årsplan')
+  await page.waitForSelector('.course-block')
+  const blocks = await page.$$eval('.course-block', (x) => x.length)
+  const firstWeek = await page.$eval('.course-weeks strong', (x) => x.textContent)
+  const sum = await page.$eval('.course-sum', (x) => x.textContent)
+  await clickText('Gem årsplanen')
+  await waitText('Årsplanen er gemt.')
+  await go('/')
+  await go('/forloeb')
+  await page.select('select[aria-label="Klassetrin"]', '5')
+  await page.waitForSelector('.course-block')
+  const kept = await page.$$eval('.course-block', (x) => x.length)
+  await shot('17-aarsplan')
+  check('Årsplan uge for uge, der gemmes', blocks > 5 && firstWeek.startsWith('33') && sum.includes('38 uger') && kept === blocks, `${blocks} forløb`)
+  await clickText('Lav opgavesæt')
+  await waitText('Fra årsplanen')
+  check('Fra årsplanen laves et opgavesæt til forløbet med ét klik', (await page.$$eval('.set-item', (x) => x.length)) > 0)
 
   // ---- leave the page while tasks are being written, come back later
   await go('/generer')

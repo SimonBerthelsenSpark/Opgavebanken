@@ -1,3 +1,5 @@
+import type { CoursePlan } from '../shared/course'
+import type { ExamInfo } from '../shared/exam'
 import {
   addDoc,
   collection,
@@ -96,10 +98,10 @@ export async function updateTask(uid: string, task: Task): Promise<void> {
 export const deleteTask = (_uid: string, id: string) => deleteDoc(doc(tasksCol(), id))
 
 /** Saves a frozen copy of the tasks; later edits in the bank do not change it. */
-export async function saveSet(uid: string, title: string, tasks: Task[]): Promise<string> {
+export async function saveSet(uid: string, title: string, tasks: Task[], extra: { exam?: ExamInfo } = {}): Promise<string> {
   const ref = await addDoc(
     setsCol(uid),
-    clean({ title, createdAt: Date.now(), tasks: tasks.map(encodeTask), totalPoints: tasks.reduce((s, t) => s + taskPoints(t), 0) }),
+    clean({ title, createdAt: Date.now(), tasks: tasks.map(encodeTask), totalPoints: tasks.reduce((s, t) => s + taskPoints(t), 0), ...extra }),
   )
   // the admin overview shows how many sets a teacher has, without reading the private sets
   await setDoc(profileDoc(uid), { setCount: increment(1) }, { merge: true }).catch(() => undefined)
@@ -156,6 +158,18 @@ export function useProgression(uid: string) {
   )
   return { progression, custom }
 }
+
+/** The teacher's course plans, one per level (users/{uid}/plans/{level}). */
+export function useCoursePlan(uid: string, level: string) {
+  const [plan, setPlan] = useState<CoursePlan | null | undefined>(undefined)
+  useEffect(() => {
+    setPlan(undefined)
+    return onSnapshot(doc(db, 'users', uid, 'plans', level), (snap) => setPlan(snap.exists() ? (snap.data() as CoursePlan) : null))
+  }, [uid, level])
+  return plan
+}
+export const saveCoursePlan = (uid: string, plan: CoursePlan) => setDoc(doc(db, 'users', uid, 'plans', plan.level), clean({ ...plan, updatedAt: Date.now() }))
+export const deleteCoursePlan = (uid: string, level: string) => deleteDoc(doc(db, 'users', uid, 'plans', level))
 
 export const saveProgression = (uid: string, grades: Progression) =>
   setDoc(progressionDoc(uid), { grades, updatedAt: Date.now() })

@@ -93,6 +93,8 @@ expect('Lærer A kan stoppe delingen', await req('DELETE', 'shared/tok123', 'A')
 expect('Lærer A gemmer en samling', await req('PATCH', 'users/A/collections/favoritter', 'A', doc({ name: 'Favoritter', taskIds: ['t1'] })), true)
 expect('Lærer B kan ikke se A’s samlinger', await req('GET', 'users/A/collections/favoritter', 'B'), false)
 expect('Lærer A gemmer klassens point', await req('PATCH', 'users/A/results/s1', 'A', doc({ rows: [{ alias: 'Elev 1', scores: [1, null] }] })), true)
+expect('Lærer A gemmer sin årsplan', await req('PATCH', 'users/A/plans/9', 'A', doc({ level: '9', startWeek: 33 })), true)
+expect('Lærer B kan ikke læse A’s årsplan', await req('GET', 'users/A/plans/9', 'B'), false)
 expect('Lærer B kan ikke se A’s klasses point', await req('GET', 'users/A/results/s1', 'B'), false)
 const set = { title: 'Sæt', createdAt: 1, totalPoints: 1, tasks: [task] }
 expect('Lærer A gemmer et sæt', await req('PATCH', 'users/A/sets/s1', 'A', doc(set)), true)

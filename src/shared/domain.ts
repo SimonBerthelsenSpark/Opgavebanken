@@ -136,6 +136,8 @@ export interface SavedSet {
   totalPoints: number
   /** Token of the public student link (/elev/<token>), when the set is shared digitally. */
   shareToken?: string
+  /** When the set is an exam: its parts (without/with aids) and times. */
+  exam?: import('./exam').ExamInfo
 }
 
 export const taskPoints = (t: Pick<TaskContent, 'parts'>) => t.parts.reduce((s, p) => s + p.points, 0)
@@ -242,6 +244,7 @@ export interface StudentSet {
   totalPoints: number
   minutes: number
   tasks: StudentTask[]
+  exam?: import('./exam').ExamInfo
 }
 
 export function toStudentSet(set: SavedSet, ownerUid: string): StudentSet {
@@ -252,6 +255,7 @@ export function toStudentSet(set: SavedSet, ownerUid: string): StudentSet {
     createdAt: Date.now(),
     totalPoints: set.tasks.reduce((s, t) => s + taskPoints(t), 0),
     minutes: set.tasks.reduce((m, t) => m + estMinutes(t), 0),
+    ...(set.exam ? { exam: set.exam } : {}),
     tasks: set.tasks.map((t) => ({
       title: t.title,
       intro: t.intro,

@@ -36,8 +36,10 @@ export function createGenStore<T>(initial: T) {
     return () => listeners.delete(l)
   }
   const get = () => (snapshot ??= { data, running })
-  return function useGen() {
+  const useGen = function useGen() {
     const s = useSyncExternalStore(subscribe, get)
     return { state: s.data as T, setState: setData, running: s.running, setRunning }
   }
+  // also usable outside React, e.g. to fill in the form from another page
+  return Object.assign(useGen, { set: setData, isRunning: () => running })
 }

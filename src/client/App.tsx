@@ -1,3 +1,6 @@
+import { ExamPage } from "./pages/ExamPage";
+import { CoursePage } from "./pages/CoursePage";
+import { BoardSetPage, BoardTaskPage } from "./pages/BoardPage";
 import { AppFooter } from "./Terms";
 import {
   onAuthStateChanged,
@@ -46,6 +49,8 @@ const TABS = [
   { path: "/", label: "Opgavebank" },
   { path: "/generer", label: "Generér opgaver" },
   { path: "/saet", label: "Gemte sæt" },
+  { path: "/proever", label: "Prøver" },
+  { path: "/forloeb", label: "Forløb" },
   { path: "/progression", label: "Progression" },
 ];
 
@@ -126,6 +131,12 @@ function Shell({ user, path }: { user: User; path: string }) {
   } else if (path === "/saet") {
     page = <SetsPage uid={uid} />;
     active = "/saet";
+  } else if (path === "/proever") {
+    page = <ExamPage uid={uid} preferred={preferred} />;
+    active = "/proever";
+  } else if (path === "/forloeb") {
+    page = <CoursePage uid={uid} preferred={preferred} />;
+    active = "/forloeb";
   } else if (path === "/progression") {
     page = <ProgressionPage uid={uid} />;
     active = "/progression";
@@ -140,6 +151,18 @@ function Shell({ user, path }: { user: User; path: string }) {
         admin={admin}
         preferred={preferred}
       />
+    );
+
+  // the board is a full-screen view for the projector: no menu
+  if (path.startsWith("/tavle/") && profile?.onboarded)
+    return (
+      <IllustrationsContext.Provider value={illustrations}>
+        {path.startsWith("/tavle/saet/") ? (
+          <BoardSetPage uid={uid} id={decodeURIComponent(path.slice(12))} />
+        ) : (
+          <BoardTaskPage uid={uid} id={decodeURIComponent(path.slice(14))} />
+        )}
+      </IllustrationsContext.Provider>
     );
 
   return (
