@@ -1,6 +1,7 @@
 import type { Task } from '../shared/domain'
 import { enqueueIllustrations, resetIllustrationProgress, useIllustrationProgress } from './illustrations'
 import { setIllustration } from './store'
+import { isLineDrawing } from '../shared/illustration'
 
 const job = (t: Task) => ({ id: t.id, title: t.title, intro: t.intro, topic: t.topic, area: t.area, grade: t.grade })
 
@@ -8,6 +9,7 @@ const job = (t: Task) => ({ id: t.id, title: t.title, intro: t.intro, topic: t.t
 export function IllustrationTool({ tasks }: { tasks: Task[] }) {
   const p = useIllustrationProgress()
   const missing = tasks.filter((t) => !t.illustration)
+  const oldStyle = tasks.filter((t) => t.illustration && !isLineDrawing(t.illustration))
   const busy = p.running > 0 || p.done + p.failed < p.queued
   return (
     <>
@@ -17,8 +19,12 @@ export function IllustrationTool({ tasks }: { tasks: Task[] }) {
       </p>
       <section className="stats">
         <div className="panel stat">
-          <span className="field-label">Med billede</span>
-          <strong className="num">{tasks.length - missing.length}</strong>
+          <span className="field-label">Stregtegninger</span>
+          <strong className="num">{tasks.length - missing.length - oldStyle.length}</strong>
+        </div>
+        <div className="panel stat">
+          <span className="field-label">Gamle farvebilleder</span>
+          <strong className="num">{oldStyle.length}</strong>
         </div>
         <div className="panel stat">
           <span className="field-label">Uden billede</span>
@@ -49,19 +55,19 @@ export function IllustrationTool({ tasks }: { tasks: Task[] }) {
         <button
           type="button"
           className="btn"
-          disabled={busy || !tasks.length}
+          disabled={busy || !oldStyle.length}
           onClick={() => {
-            if (!window.confirm(`Lav nye billeder til alle ${tasks.length} opgaver? De gamle billeder erstattes, når de nye er klar.`)) return
+            if (!window.confirm(`Lav stregtegninger til de ${oldStyle.length} opgaver, der har et gammelt farvebillede? Det gamle billede bliver stående, til det nye er klar.`)) return
             resetIllustrationProgress()
-            enqueueIllustrations(tasks.map(job), setIllustration, true)
+            enqueueIllustrations(oldStyle.map(job), setIllustration, true)
           }}
         >
-          Lav alle {tasks.length} billeder om
+          {oldStyle.length ? `Lav de ${oldStyle.length} farvebilleder om til stregtegninger` : 'Alle billeder er stregtegninger'}
         </button>
       </div>
       <p className="muted small">
-        Billederne er sort-hvide stregtegninger, så de printer pænt på skolens printer. "Lav alle billeder om" giver også de
-        opgaver, der allerede har et billede, en ny tegning i den stil. Ét billede tager 10–30 sekunder og koster typisk få øre. Der laves to ad gangen; du kan arbejde videre imens, men lad fanen
+        Billederne er sort-hvide stregtegninger, så de printer pænt på skolens printer. Knappen laver kun de gamle farvebilleder om;
+        opgaver, der allerede har en stregtegning, bliver ikke rørt. Ét billede tager 10–30 sekunder og koster typisk få øre. Der laves to ad gangen; du kan arbejde videre imens, men lad fanen
         være åben.
       </p>
     </>

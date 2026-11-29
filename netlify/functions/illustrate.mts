@@ -22,7 +22,7 @@ export default handler(async (req, body) => {
   await guard(user.uid, `img-${input.taskId}-${Date.now()}`, { admin: isAdminEmail(user.email), kind: 'image' })
   return streamJson(async () => {
     const bytes = await generateImage(imagePrompt(input), Number(process.env.FUNCTION_BUDGET_MS ?? 55_000) - 3000)
-    const key = `${input.taskId}-${Date.now().toString(36)}.jpg`
+    const key = `${input.taskId}-line-${Date.now().toString(36)}.jpg`
     await putImage(key, bytes)
     return { url: `/api/img/${key}` }
   })

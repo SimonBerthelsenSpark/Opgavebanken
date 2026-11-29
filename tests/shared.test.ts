@@ -244,3 +244,13 @@ describe('file names', () => {
     expect(safeFilename('Pointtabel - a/b: c?.pdf')).toBe('Pointtabel - a-b- c.pdf')
   })
 })
+
+describe('line drawings', () => {
+  it('tells old colour pictures from line drawings by key', async () => {
+    const { isLineDrawing, LINE_STYLE_SINCE } = await import('../src/shared/illustration')
+    expect(isLineDrawing(`/api/img/abc-line-${(LINE_STYLE_SINCE - 1e9).toString(36)}.jpg`)).toBe(true)
+    expect(isLineDrawing(`/api/img/abc-${(LINE_STYLE_SINCE + 60_000).toString(36)}.jpg`)).toBe(true)
+    expect(isLineDrawing(`/api/img/abc-${(LINE_STYLE_SINCE - 3_600_000).toString(36)}.jpg`)).toBe(false)
+    expect(isLineDrawing(null)).toBe(false)
+  })
+})
