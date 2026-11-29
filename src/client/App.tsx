@@ -1,3 +1,4 @@
+import { Landing } from "./pages/Landing";
 import { ExamPage } from "./pages/ExamPage";
 import { CoursePage } from "./pages/CoursePage";
 import { BoardSetPage, BoardTaskPage } from "./pages/BoardPage";
@@ -87,7 +88,16 @@ export function App() {
       </main>
     );
   if (user === undefined) return <main className="page">Indlæser …</main>;
-  if (!user) return <LoginPage />;
+  if (!user) {
+    if (path === "/login" || path === "/opret")
+      return <LoginPage key={path} initialMode={path === "/opret" ? "create" : "login"} />;
+    return <Landing />;
+  }
+  // just logged in from the login page: go to the bank
+  if (path === "/login" || path === "/opret") {
+    history.replaceState(null, "", "/");
+    setTimeout(() => window.dispatchEvent(new PopStateEvent("popstate")));
+  }
 
   return <Shell user={user} path={path} />;
 }

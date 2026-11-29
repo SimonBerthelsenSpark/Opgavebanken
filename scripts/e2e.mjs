@@ -134,7 +134,11 @@ const labelsIn = (txt) => [...txt.matchAll(/^\s*(\d+[a-f]?)\s{2,}/gm)].map((m) =
 try {
   // ---- login
   await page.goto(BASE, { waitUntil: 'networkidle0' })
-  await clickText('Opret en ny konto')
+  await waitText('Sådan virker det')
+  if (process.env.SHOTS) await page.screenshot({ path: `${OUT}/00-forside.png`, fullPage: true })
+  check('Forsiden fortæller, hvad Opgavebanken kan, og har Opret bruger', (await bodyText()).includes('Prøver i rigtigt format'))
+  await clickText('Opret bruger')
+  await waitText('Opret konto')
   await page.type('input[type=email]', `laerer${Date.now()}@skole.dk`)
   await page.type('input[type=password]', 'hemmelig123')
   await clickText('Opret konto')
@@ -618,7 +622,7 @@ try {
   // ---- admin menu
   await page.click('details.account summary')
   await clickText('Log ud')
-  await clickText('Opret en ny konto')
+  await clickText('Opret bruger')
   await page.type('input[type=email]', `admin${Date.now()}@admin.test`)
   await page.type('input[type=password]', 'hemmelig123')
   await clickText('Opret konto')

@@ -8,6 +8,7 @@ import {
 } from 'firebase/auth'
 import { useState } from 'react'
 import { auth } from '../firebase'
+import { navigate } from '../App'
 
 const MESSAGES: Record<string, string> = {
   'auth/invalid-credential': 'Forkert e-mail eller adgangskode.',
@@ -21,8 +22,8 @@ const MESSAGES: Record<string, string> = {
 }
 const msg = (e: unknown) => MESSAGES[(e as { code?: string }).code ?? ''] ?? 'Login mislykkedes. Prøv igen.'
 
-export function LoginPage() {
-  const [mode, setMode] = useState<'login' | 'create'>('login')
+export function LoginPage({ initialMode = 'login' }: { initialMode?: 'login' | 'create' }) {
+  const [mode, setMode] = useState<'login' | 'create'>(initialMode)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -45,6 +46,9 @@ export function LoginPage() {
   return (
     <main className="login">
       <div className="card login-card">
+        <button type="button" className="link small back-home" onClick={() => navigate('/')}>
+          ← Til forsiden
+        </button>
         <p className="wordmark big">
           <span className="marking">Opgave</span>banken
         </p>
