@@ -163,6 +163,9 @@ function Shell({ user, path }: { user: User; path: string }) {
       />
     );
 
+  // the front page, also for teachers who are logged in (the logo leads here)
+  if (path === "/forside") return <Landing loggedIn />;
+
   // the board is a full-screen view for the projector: no menu
   if (path.startsWith("/tavle/") && profile?.onboarded)
     return (
@@ -180,11 +183,12 @@ function Shell({ user, path }: { user: User; path: string }) {
       <header className="topbar">
         <div className="frame topbar-inner">
           <a
-            href="/"
+            href="/forside"
             className="wordmark"
+            title="Se forsiden"
             onClick={(e) => {
               e.preventDefault();
-              navigate("/");
+              navigate("/forside");
             }}
           >
             <span className="marking">Opgave</span>banken{" "}

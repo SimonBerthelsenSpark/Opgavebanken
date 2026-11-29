@@ -147,6 +147,11 @@ try {
   await clickText('Kom i gang')
   await waitText('Din opgavebank er tom')
   check('Ny lærer får velkomst, vælger niveau og lander på opgavebanken', true)
+  await page.click('a.wordmark')
+  await waitText('Gå til opgavebanken →')
+  check('Logoet viser forsiden, også når man er logget ind', (await bodyText()).includes('Det kan du') && !(await bodyText()).includes('Opret bruger'))
+  await clickText('Gå til opgavebanken →')
+  await waitText('Din opgavebank er tom')
 
   // ---- generate 12 tasks about area for 5th grade (double click)
   await clickText('Generér dine første opgaver')

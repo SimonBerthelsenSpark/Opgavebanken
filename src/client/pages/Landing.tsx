@@ -27,8 +27,9 @@ const PROMISES = [
 ]
 
 /** The front page for visitors who are not logged in. */
-export function Landing() {
-  const login = (mode: 'login' | 'create') => navigate(mode === 'create' ? '/opret' : '/login')
+export function Landing({ loggedIn = false }: { loggedIn?: boolean }) {
+  // logged-in teachers see the same page, with the buttons leading into the app
+  const login = (mode: 'login' | 'create') => navigate(loggedIn ? '/' : mode === 'create' ? '/opret' : '/login')
   return (
     <div className="landing">
       <header className="landing-top frame">
@@ -36,12 +37,20 @@ export function Landing() {
           <span className="marking">Opgave</span>banken <small>fra AImforA</small>
         </span>
         <div className="landing-top-actions">
-          <button type="button" className="btn ghost" onClick={() => login('login')}>
-            Log ind
-          </button>
-          <button type="button" className="btn primary" onClick={() => login('create')}>
-            Opret bruger
-          </button>
+          {loggedIn ? (
+            <button type="button" className="btn primary" onClick={() => navigate('/')}>
+              Gå til opgavebanken →
+            </button>
+          ) : (
+            <>
+              <button type="button" className="btn ghost" onClick={() => login('login')}>
+                Log ind
+              </button>
+              <button type="button" className="btn primary" onClick={() => login('create')}>
+                Opret bruger
+              </button>
+            </>
+          )}
         </div>
       </header>
 
@@ -57,11 +66,13 @@ export function Landing() {
           </p>
           <div className="hero-actions">
             <button type="button" className="btn primary lg" onClick={() => login('create')}>
-              Kom i gang
+              {loggedIn ? 'Gå til opgavebanken' : 'Kom i gang'}
             </button>
-            <button type="button" className="btn ghost lg" onClick={() => login('login')}>
-              Jeg har allerede en bruger
-            </button>
+            {!loggedIn && (
+              <button type="button" className="btn ghost lg" onClick={() => login('login')}>
+                Jeg har allerede en bruger
+              </button>
+            )}
           </div>
           <ul className="hero-checks">
             {PROMISES.map((p) => (
@@ -121,10 +132,14 @@ export function Landing() {
       </section>
 
       <section className="frame landing-cta">
-        <h2>Klar til at lave dit første opgavesæt?</h2>
-        <p>Opret en bruger med din e-mail, vælg dit klassetrin, og find de første opgaver med det samme.</p>
+        <h2>Klar til at lave dit {loggedIn ? 'næste' : 'første'} opgavesæt?</h2>
+        <p>
+          {loggedIn
+            ? 'Find opgaver i banken, generér nye, eller sammensæt en prøve.'
+            : 'Opret en bruger med din e-mail, vælg dit klassetrin, og find de første opgaver med det samme.'}
+        </p>
         <button type="button" className="btn primary lg" onClick={() => login('create')}>
-          Opret bruger
+          {loggedIn ? 'Gå til opgavebanken' : 'Opret bruger'}
         </button>
       </section>
 
