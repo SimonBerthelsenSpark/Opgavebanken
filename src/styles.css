@@ -350,3 +350,6 @@ dialog.terms h2 { margin: 0 0 12px; }
 dialog.terms h3 { font-size: 15px; margin: 14px 0 4px; }
 dialog.terms p { margin: 0; line-height: 1.5; }
 .rights { margin-top: 24px; }
+
+.preview-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.pdf-preview { width: 100%; height: min(80vh, 1000px); border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-bottom: 16px; }

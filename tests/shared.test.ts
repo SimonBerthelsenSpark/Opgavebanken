@@ -236,3 +236,11 @@ describe('gap filling', async () => {
     expect([...plan.values()].flat().every((x) => x.n <= 2)).toBe(true)
   })
 })
+
+describe('file names', () => {
+  it('never ends the name with dots before the extension', async () => {
+    const { safeFilename } = await import('../src/client/pdf')
+    expect(safeFilename('Elevark - Brøker · 3. kl. og 4. kl..pdf')).toBe('Elevark - Brøker - 3. kl. og 4. kl.pdf')
+    expect(safeFilename('Pointtabel - a/b: c?.pdf')).toBe('Pointtabel - a-b- c.pdf')
+  })
+})

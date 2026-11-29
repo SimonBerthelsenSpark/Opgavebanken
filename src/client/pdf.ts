@@ -32,18 +32,32 @@ export const buildStudentPdf = async (s: SavedSet, qrPng?: Uint8Array, withPictu
 export const buildTeacherPdf = async (s: SavedSet) => teacherPdf(s, await loadFonts())
 export const buildPointTablePdf = async (s: SavedSet) => pointTablePdf(s, await loadFonts())
 
+/**
+ * Plain file names: some systems refuse "·" and "–", and Chrome falls back to "download" for names
+ * like "4. kl..pdf" (dots right before the extension), which titles such as "… 3. og 4. kl." produce.
+ */
+export function safeFilename(name: string): string {
+  const m = /^(.*?)(\.[a-z0-9]+)$/i.exec(name)
+  const base = (m ? m[1] : name)
+    .replace(/[·•–—]/g, '-')
+    .replace(/[\\/:*?"<>|%~]/g, '-')
+    .replace(/\s+/g, ' ')
+    .replace(/(- )+/g, '- ')
+    .replace(/\.{2,}/g, '.')
+    .replace(/[.\s-]+$/, '')
+    .trim()
+  return `${base || 'Opgavesaet'}${m ? m[2] : ''}`
+}
+
 export function downloadPdf(bytes: Uint8Array, filename: string) {
   const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
   const a = document.createElement('a')
   a.href = url
   // plain punctuation in file names: some systems refuse "·" and "–" and fall back to "download"
-  a.download = filename
-    .replace(/[·•–—]/g, '-')
-    .replace(/[\\/:*?"<>|]/g, '-')
-    .replace(/\s+/g, ' ')
-    .replace(/(- )+/g, '- ')
+  a.download = safeFilename(filename)
   document.body.append(a)
   a.click()
-  a.remove()
+  // keep the link a moment: removing it at once sometimes makes Chrome forget the file name
+  setTimeout(() => a.remove(), 2000)
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }

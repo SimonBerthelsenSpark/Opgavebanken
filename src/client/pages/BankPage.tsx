@@ -80,6 +80,11 @@ export function BankPage({
 
   const toggle = (id: string) =>
     setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]))
+  // long lists are shown 50 at a time; changing filters or sorting starts from the top again
+  const PAGE = 50
+  const [shown, setShown] = useState(PAGE)
+  useEffect(() => setShown(PAGE), [filters, onlyMine, sort, colFilter])
+  const page = visible.slice(0, shown)
   const allVisibleSelected = visible.length > 0 && visible.every((t) => selectedSet.has(t.id))
   const toggleAllVisible = () =>
     setSelected((s) =>
@@ -324,7 +329,7 @@ export function BankPage({
                   </td>
                 </tr>
               )}
-              {visible.map((t) => (
+              {page.map((t) => (
                 <BankRow
                   key={t.id}
                   task={t}
@@ -364,9 +369,14 @@ export function BankPage({
           </table>
           <div className="bank-foot">
             <span className="muted small">
-              Viser <strong>{visible.length}</strong> af {all.length} opgaver
+              Viser <strong>{page.length}</strong> af {visible.length < all.length ? `${visible.length} fundne (${all.length} i alt)` : all.length} opgaver
               {visible.length < all.length && ' — resten er skjult af filtrene ovenfor'}.
             </span>
+            {page.length < visible.length && (
+              <button type="button" className="btn primary sm" onClick={() => setShown((n) => n + PAGE)}>
+                Vis {Math.min(PAGE, visible.length - page.length)} flere
+              </button>
+            )}
             {visible.length < all.length && (
               <button
                 type="button"

@@ -66,6 +66,7 @@ export const TASK_RULES = `Regler for hver opgave:
     - Tegn aldrig selve svaret ind, hvis eleven skal finde det (fx ikke tangenten, når den skal bestemmes).
   - For alle former, der ikke bruger det: "expression" = "".
   - Alle mål, eleven skal bruge, skal stå på figuren eller i teksten. "caption" kan være tom.
+  - Etiketter på figuren skal være korte (højst ca. 12 tegn): mål som "9,2 m", en ukendt som "h" eller ét ord som "Flagstang". Længere forklaringer hører til i teksten. Hold formerne så langt fra hinanden, at etiketterne ikke rører hinanden.
 - Sæt "area", "topic" og "difficulty" som i idéen.
 - "minutes": dit skøn over, hvor mange minutter en typisk elev på niveauet bruger på hele opgaven (alle delspørgsmål).`
 

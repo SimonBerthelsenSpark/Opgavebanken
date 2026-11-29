@@ -53,6 +53,8 @@ const clickText = async (text, sel = 'button') => {
     text,
     sel,
   )
+  // centre it first, so sticky bars at the top or bottom cannot cover it; then a real mouse click
+  await handle.asElement().evaluate((b) => b.scrollIntoView({ block: 'center' }))
   await handle.asElement().click()
 }
 const bodyText = () => page.evaluate(() => document.body.innerText)
@@ -105,7 +107,10 @@ async function downloadAll(prefix) {
       guid = downloads.done.find((g) => !handled.has(g) && (downloads.names[g] ?? '').startsWith(start))
       if (!guid) await sleep(250)
     }
-    if (!guid) throw new Error(`PDF'en "${label}" blev ikke hentet`)
+    if (!guid) {
+      console.log('DL', await page.$eval('h1', (h) => h.textContent), JSON.stringify(downloads.names).slice(-150), downloads.done.length, await page.$$eval('.notice, .dl-grid', (x) => x.map((e) => e.textContent.slice(0, 200))))
+      throw new Error(`PDF'en "${label}" blev ikke hentet`)
+    }
     handled.add(guid)
     const to = `${OUT}/${prefix}-${kind}.pdf`
     renameSync(`${OUT}/${guid}`, to)
@@ -392,6 +397,11 @@ try {
   check('QR-kode til den digitale udgave står på elevarket', again.elev.includes('Digital udgave'))
   const imgs = execFileSync('pdfimages', ['-list', `${OUT}/genaabnet-elev.pdf`]).toString().split('\n').filter((l) => /\bjpeg\b|\bimage\b/.test(l)).length
   check('Ophavsret og abonnementsvilkår står på alle tre PDF\'er', ['elev', 'laerer', 'point'].every((k) => again[k].includes('Alle rettigheder forbeholdes') && again[k].includes('gyldigt abonnement')))
+  await clickText('Se elevarket')
+  await page.waitForSelector('.pdf-preview', { timeout: 20000 })
+  const previewOk = await page.$eval('.pdf-preview', async (d) => (await (await fetch(d.dataset.src)).arrayBuffer()).byteLength > 1000)
+  check('Elevarket kan forhåndsvises på siden', previewOk)
+  await clickText('Luk forhåndsvisning')
   await clickText('Læs vilkårene')
   await sleep(300)
   check('Vilkår for brug kan åbnes', await page.$eval('dialog.terms', (d) => d.open))

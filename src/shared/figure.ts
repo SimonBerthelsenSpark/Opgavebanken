@@ -259,7 +259,7 @@ const close = (a: number, b: number) => Math.abs(a - b) <= Math.max(0.02 * Math.
 /** Inconsistencies between the drawn geometry and the measures written on it. */
 export function figureProblems(fig: Figure): string[] {
   if (fig.axes) return graphProblems(fig, fig.axes)
-  const problems: string[] = []
+  const problems: string[] = layoutProblems(fig)
   fig.shapes.forEach((s, si) => {
     const name = `Figurens form ${si + 1}`
     if (s.kind === 'polygon') {
@@ -296,6 +296,43 @@ export function figureProblems(fig: Figure): string[] {
     }
   })
   return problems
+}
+
+/**
+ * Problems that only show when the figure is drawn at the size used on screen (the tightest one):
+ * labels lying on top of each other, or labels so long that the drawing itself becomes tiny.
+ */
+export function layoutProblems(fig: Figure): string[] {
+  if (fig.axes) return []
+  const l = layoutFigure(fig, 360, 240, 13)
+  const out: string[] = []
+  const xs: number[] = []
+  const ys: number[] = []
+  for (const p of l.prims) {
+    if (p.k === 'poly') p.pts.forEach(([x, y]) => (xs.push(x), ys.push(y)))
+    if (p.k === 'circle') xs.push(p.cx - p.r, p.cx + p.r), ys.push(p.cy - p.r, p.cy + p.r)
+  }
+  if (xs.length) {
+    const w = Math.max(...xs) - Math.min(...xs)
+    const h = Math.max(...ys) - Math.min(...ys)
+    if (w < 140 && h < 90)
+      out.push('Figuren bliver for lille, fordi etiketterne fylder for meget. Brug korte etiketter (højst ca. 12 tegn, fx mål eller ét ord), og skriv længere forklaringer i teksten.')
+  }
+  const texts = l.prims.filter((p): p is Extract<Prim, { k: 'text' }> => p.k === 'text')
+  const box = (t: Extract<Prim, { k: 'text' }>) => {
+    const w = textWidth(t.s, l.fontSize)
+    const x0 = t.anchor === 'start' ? t.x : t.anchor === 'end' ? t.x - w : t.x - w / 2
+    return { x0, x1: x0 + w, y0: t.y - l.fontSize, y1: t.y + l.fontSize * 0.3 }
+  }
+  for (let i = 0; i < texts.length; i++)
+    for (let j = i + 1; j < texts.length; j++) {
+      const a = box(texts[i])
+      const b = box(texts[j])
+      const ox = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)
+      const oy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0)
+      if (ox > 3 && oy > 3) out.push(`Figurens etiketter "${texts[i].s}" og "${texts[j].s}" ligger oven i hinanden. Flyt formerne fra hinanden eller gør etiketterne kortere.`)
+    }
+  return out
 }
 
 const round = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',')

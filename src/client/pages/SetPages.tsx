@@ -158,6 +158,8 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
   const [title, setTitle] = useState('')
   // downloads follow the 'Vis billeder' setting at the top of the page
   const { on: withPictures, toggle: togglePictures } = useIllustrations()
+  const [preview, setPreview] = useState<{ kind: Kind; url: string } | null>(null)
+  const [previewBusy, setPreviewBusy] = useState(false)
 
   useEffect(() => {
     loadSet(uid, id).then((s) => {
@@ -165,6 +167,14 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
       if (s) setTitle(s.title)
     })
   }, [uid, id])
+
+  // the preview follows the picture setting while it is open
+  useEffect(() => {
+    if (preview && set) void showPreview(preview.kind)
+  }, [withPictures])
+  useEffect(() => () => {
+    if (preview) URL.revokeObjectURL(preview.url)
+  }, [preview])
 
   if (set === undefined) return <p className="muted">Henter sæt …</p>
   if (set === null) return <p className="notice attention">Sættet findes ikke.</p>
@@ -179,10 +189,10 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
       const blob = kind === 'elev' ? await studentDocx(s, withPictures) : await teacherDocx(s)
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = `${kind === 'elev' ? 'Elevark' : 'Rettevejledning'} - ${s.title}.docx`.replace(/[·•–—]/g, '-').replace(/[\\/:*?"<>|]/g, '-')
+      a.download = (await import('../pdf')).safeFilename(`${kind === 'elev' ? 'Elevark' : 'Rettevejledning'} - ${s.title}.docx`)
       document.body.append(a)
       a.click()
-      a.remove()
+      setTimeout(() => a.remove(), 2000)
     } catch (e) {
       console.error(e)
       setError('Word-filen kunne ikke dannes.')
@@ -200,14 +210,39 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
     setBusy(null)
   }
 
+  const build = async (kind: Kind) => {
+    const s = { ...set, title: title.trim() || set.title }
+    const { buildPointTablePdf, buildStudentPdf, buildTeacherPdf } = await import('../pdf')
+    return kind === 'elev'
+      ? buildStudentPdf(s, s.shareToken ? await qrPng(studentUrl(s.shareToken)) : undefined, withPictures)
+      : kind === 'laerer'
+        ? buildTeacherPdf(s)
+        : buildPointTablePdf(s)
+  }
+
+  async function showPreview(kind: Kind) {
+    setPreviewBusy(true)
+    setError(null)
+    try {
+      const bytes = await build(kind)
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }))
+      setPreview({ kind, url })
+    } catch (e) {
+      console.error(e)
+      setError('Forhåndsvisningen kunne ikke dannes.')
+    } finally {
+      setPreviewBusy(false)
+    }
+  }
+
   const download = async (kind: Kind, partOfAll = false) => {
     if (busy && !partOfAll) return
     setBusy(partOfAll ? 'all' : kind)
     setError(null)
     try {
       const s = { ...set, title: title.trim() || set.title }
-      const { buildPointTablePdf, buildStudentPdf, buildTeacherPdf, downloadPdf } = await import('../pdf')
-      const bytes = kind === 'elev' ? await buildStudentPdf(s, s.shareToken ? await qrPng(studentUrl(s.shareToken)) : undefined, withPictures) : kind === 'laerer' ? await buildTeacherPdf(s) : await buildPointTablePdf(s)
+      const { downloadPdf } = await import('../pdf')
+      const bytes = await build(kind)
       const prefix = kind === 'elev' ? 'Elevark' : kind === 'laerer' ? 'Rettevejledning' : 'Pointtabel'
       downloadPdf(bytes, `${prefix} - ${s.title}.pdf`)
     } catch (e) {
@@ -252,6 +287,32 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
         <p className="rights-note small">
           Materialet er beskyttet af ophavsret og må kun bruges af lærere og skoler med gyldigt abonnement. <TermsButton label="Læs vilkårene" />
         </p>
+        <div className="preview-bar">
+                    {DOCS.map((d) => (
+            <button
+              key={d.kind}
+              type="button"
+              className={`btn sm ${preview?.kind === d.kind ? 'primary' : 'ghost'}`}
+              disabled={previewBusy}
+              onClick={() => (preview?.kind === d.kind ? setPreview(null) : showPreview(d.kind))}
+            >
+              {PREVIEW_LABEL[d.kind]}
+            </button>
+          ))}
+          {previewBusy && <span className="muted small">Danner …</span>}
+          {preview && (
+            <button type="button" className="linklike small" onClick={() => setPreview(null)}>
+              Luk forhåndsvisning
+            </button>
+          )}
+        </div>
+        {preview &&
+          // headless test Chrome has no PDF viewer and would download the frame, so tests get a placeholder
+          (import.meta.env.MODE === 'e2e' ? (
+            <div className="pdf-preview" data-src={preview.url} />
+          ) : (
+            <iframe className="pdf-preview" title="Forhåndsvisning af PDF" src={preview.url} />
+          ))}
         <div className="dl-grid">
           {DOCS.map((d) => (
             <div key={d.kind} className="dl-card">
@@ -406,6 +467,8 @@ function Differentiate({ uid, tasks, title, onDraft }: { uid: string; tasks: Tas
 }
 
 type Kind = 'elev' | 'laerer' | 'point'
+
+const PREVIEW_LABEL: Record<Kind, string> = { elev: 'Se elevarket', laerer: 'Se rettevejledningen', point: 'Se pointtabellen' }
 
 const DOCS: { kind: Kind; title: string; desc: string; accent: string }[] = [
   { kind: 'elev', title: 'Elevens opgavesæt', desc: 'Opgaver, figurer og plads til besvarelse. Uden facit.', accent: '#1e2b3a' },

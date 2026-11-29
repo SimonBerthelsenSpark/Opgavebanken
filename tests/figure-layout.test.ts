@@ -36,3 +36,18 @@ describe('figure layout', () => {
     for (const p of l.prims) if (p.k === 'text') expect(p.x).toBeGreaterThan(0)
   })
 })
+
+describe('layout problems', () => {
+  it('accepts the flagpole figure and a plain rectangle', async () => {
+    const { layoutProblems } = await import('../src/shared/figure')
+    expect(layoutProblems(flag)).toEqual([])
+    const rect: Figure = { unit: 'cm', grid: false, caption: '', shapes: [shape({ points: [[0, 0], [8, 0], [8, 5], [0, 5]], sideLabels: ['8 cm', '5 cm', '', ''] })] }
+    expect(layoutProblems(rect)).toEqual([])
+  })
+  it('flags labels so long that the drawing shrinks', async () => {
+    const { layoutProblems } = await import('../src/shared/figure')
+    const long = 'Den lange skygge som stangen kaster om eftermiddagen'
+    const f: Figure = { unit: 'm', grid: false, caption: '', shapes: [shape({ kind: 'segment', points: [[0, 0], [1, 0]], label: long }), shape({ kind: 'segment', points: [[0, 0.2], [1, 0.2]], label: long })] }
+    expect(layoutProblems(f).length).toBeGreaterThan(0)
+  })
+})
