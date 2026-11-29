@@ -46,9 +46,22 @@ export function IllustrationTool({ tasks }: { tasks: Task[] }) {
         >
           {busy ? `Laver billeder (${p.done}/${p.queued}) …` : `Lav billeder til alle ${missing.length} opgaver uden billede`}
         </button>
+        <button
+          type="button"
+          className="btn"
+          disabled={busy || !tasks.length}
+          onClick={() => {
+            if (!window.confirm(`Lav nye billeder til alle ${tasks.length} opgaver? De gamle billeder erstattes, når de nye er klar.`)) return
+            resetIllustrationProgress()
+            enqueueIllustrations(tasks.map(job), setIllustration, true)
+          }}
+        >
+          Lav alle {tasks.length} billeder om
+        </button>
       </div>
       <p className="muted small">
-        Ét billede tager 10–30 sekunder og koster typisk få øre. Der laves to ad gangen; du kan arbejde videre imens, men lad fanen
+        Billederne er sort-hvide stregtegninger, så de printer pænt på skolens printer. "Lav alle billeder om" giver også de
+        opgaver, der allerede har et billede, en ny tegning i den stil. Ét billede tager 10–30 sekunder og koster typisk få øre. Der laves to ad gangen; du kan arbejde videre imens, men lad fanen
         være åben.
       </p>
     </>

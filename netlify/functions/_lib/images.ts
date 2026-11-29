@@ -19,12 +19,12 @@ export function imagePrompt(t: { title: string; intro: string; topic: string; ar
   const age = AGE.find(([g]) => t.grade <= g)?.[1] ?? AGE[3][1]
   const text = `${t.title}. ${t.intro}`.replace(/\\[a-z]+\{([^{}]*)\}\{([^{}]*)\}/g, '$1/$2').replace(/\s+/g, ' ').slice(0, 600)
   return [
-    'Create a bold, bright editorial illustration for a Danish school maths task.',
-    'Style: confident hand-inked outlines in deep navy (#1E2B3A), flat vivid colour fields, a warm saffron-yellow (#ECA53E) brush stroke sweeping behind the main subject like a highlighter mark, a few cheerful accent colours (teal, coral, leaf green), subtle paper grain, lots of clean white space around the scene. Modern Scandinavian picture-book feel: energetic, warm and playful, strong contrast.',
+    'Create a black-and-white line drawing for a Danish school maths task, like a clean pen illustration in a printed textbook.',
+    'Style: crisp black ink outlines of even, medium weight on a pure white background. No colour at all, no grey shading, no fills, no gradients, no hatching-heavy shadows; at most a little light line hatching for depth. Simple, clear and friendly, so it prints well on a black-and-white school printer.',
     `Show the everyday situation in this task (written in Danish): «${text}». If the task is abstract, show a playful visual metaphor for the topic "${t.topic}" (${t.area}) instead, e.g. a balance scale for equations or dice for probability.`,
     `People, if any: ${age}, diverse, friendly, Danish everyday settings.`,
     'Absolutely no text, letters, digits, numbers, labels, formulas, speech bubbles, logos or brand names anywhere in the image. Do not show measurements or the answer.',
-    'Wide 3:2 composition, subject centred, white background at the edges.',
+    'Wide 3:2 composition, subject centred, plenty of white space, pure white background.',
   ].join('\n')
 }
 

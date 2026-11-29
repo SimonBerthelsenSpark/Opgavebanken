@@ -566,6 +566,12 @@ try {
   await clickText('Lav billeder til alle')
   await page.waitForFunction(() => [...document.querySelectorAll('.stat')].find((x) => x.textContent.includes('Uden billede'))?.querySelector('strong').textContent === '0', { timeout: 30000 })
   check('Admin kan give alle eksisterende opgaver et billede', Number(without) > 0, `${without} opgaver fik billede`)
+  const imgCalls = api.length
+  await clickText('Lav alle')
+  await sleep(800)
+  await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent.startsWith('Lav alle') && !b.disabled), { timeout: 60000 })
+  await sleep(500)
+  check('Admin kan lave alle billeder om', api.slice(imgCalls).filter((u) => String(u).includes('illustrate')).length > 0, `${api.slice(imgCalls).filter((u) => String(u).includes('illustrate')).length} nye billeder`)
   await clickText('Startopgaver', 'button[role=tab]')
   await page.select('select[aria-label="Antal startopgaver"]', '5')
   await page.evaluate(() => [...document.querySelectorAll('tr')].find((r) => r.textContent.startsWith('5. klasse')).querySelector('button').click())
