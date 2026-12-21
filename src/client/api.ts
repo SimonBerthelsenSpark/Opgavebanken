@@ -71,3 +71,7 @@ export async function adminStats(): Promise<import('../shared/admin').UsageStats
   if (!res.ok) throw new ApiError(data.error ?? `Serverfejl (${res.status}).`)
   return data
 }
+
+export function makeCard(args: import('../shared/cards').CardRequest) {
+  return post<{ card: import('../shared/cards').CardContent; checked: number; problems: string[] }>('/api/card', args)
+}

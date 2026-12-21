@@ -81,3 +81,15 @@ export const tasksJsonSchema = obj({
     }),
   ),
 })
+
+const check = obj({ expression: str, value: { type: ['number', 'null'] }, unit: str })
+
+export const cardJsonSchema = obj({
+  title: str,
+  definition: str,
+  keywords: arr(str),
+  boxes: arr(obj({ heading: str, text: str, example: str, check })),
+  pitfalls: arr(str),
+  tryIt: arr(obj({ question: str, answer: str, check })),
+  figure: { anyOf: [figure, { type: 'null' }] },
+})

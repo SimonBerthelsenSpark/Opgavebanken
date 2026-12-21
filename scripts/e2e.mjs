@@ -595,7 +595,7 @@ try {
   )
 
   // ---- exit ticket: teacher starts it, a student answers on the phone, the board shows the result
-  await go('/timen')
+  await go('/timen?exit')
   await waitText('Tre korte spørgsmål')
   await page.select('select[aria-label="Klassetrin"]', '5')
   await clickText('Find spørgsmål')
@@ -629,6 +629,35 @@ try {
   await go(exitPath)
   await waitText('Læreren har lukket for svar')
   check('Når læreren lukker, kan der ikke svares mere', true)
+
+  // ---- tankekort: made by AI, numbers checked, saved for everyone, PDF and board
+  await go('/timen')
+  await waitText('Ét emne på én side')
+  await page.select('select[aria-label="Klassetrin"]', '6')
+  await sleep(200)
+  const firstTopic = await page.$eval('select[aria-label="Emne"] option:nth-child(2)', (o) => o.value)
+  await page.select('select[aria-label="Emne"]', firstTopic)
+  await clickText('Lav tankekort')
+  await waitText('Gem tankekortet i banken')
+  const cardNote = await page.$eval('section[aria-label="Nyt tankekort"] .notice', (x) => x.textContent)
+  const boxes = await page.$$eval('.tcard-box', (x) => x.length)
+  await shot('21-tankekort')
+  await clickText('Gem tankekortet i banken')
+  await waitText('Download PDF')
+  const cardFile = await downloadOne('Download PDF', 'Tankekort', '.pdf')
+  const cardText = execFileSync('pdftotext', ['-layout', cardFile, '-']).toString()
+  check(
+    'Tankekort: AI laver det, tallene regnes efter, og det kan hentes som PDF',
+    cardNote.includes('regnet efter og stemmer') && boxes >= 4 && cardText.includes('Pas på') && cardText.includes('Prøv selv') && cardText.includes('6. klasse'),
+    cardNote,
+  )
+  await clickText('▶ Vis på tavlen')
+  await page.waitForSelector('.tcard.big')
+  await clickText('← Tilbage')
+  await waitText('Download PDF')
+  await go(`/timen?kort&niveau=6&emne=${encodeURIComponent(firstTopic)}`)
+  await waitText('Åbn det eksisterende tankekort')
+  check('Et gemt tankekort findes igen, i stedet for at blive lavet forfra', true)
 
   // ---- leave the page while tasks are being written, come back later
   await go('/generer')

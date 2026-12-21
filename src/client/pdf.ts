@@ -1,6 +1,7 @@
 import type { SavedSet } from '../shared/domain'
 import { type FontBytes, pointTablePdf,
-  substitutePdf, studentPdf, teacherPdf } from '../shared/pdfcore'
+  substitutePdf,
+  cardPdf, studentPdf, teacherPdf } from '../shared/pdfcore'
 
 let fonts: Promise<FontBytes> | null = null
 function loadFonts(): Promise<FontBytes> {
@@ -33,6 +34,7 @@ export const buildStudentPdf = async (s: SavedSet, qrPng?: Uint8Array, withPictu
 export const buildTeacherPdf = async (s: SavedSet) => teacherPdf(s, await loadFonts())
 export const buildPointTablePdf = async (s: SavedSet) => pointTablePdf(s, await loadFonts())
 export const buildSubstitutePdf = async (s: SavedSet) => substitutePdf(s, await loadFonts())
+export const buildCardPdf = async (c: import('../shared/cards').Card) => cardPdf(c, await loadFonts())
 
 /**
  * Plain file names: some systems refuse "·" and "–", and Chrome falls back to "download" for names

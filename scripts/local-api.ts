@@ -5,12 +5,13 @@
  */
 import { createServer } from 'node:http'
 import adminStats from '../netlify/functions/admin-stats.mts'
+import card from '../netlify/functions/card.mts'
 import generate from '../netlify/functions/generate.mts'
 import illustrate from '../netlify/functions/illustrate.mts'
 import img from '../netlify/functions/img.mts'
 import plan from '../netlify/functions/plan.mts'
 
-const routes: Record<string, (req: Request) => Promise<Response>> = { '/api/plan': plan, '/api/generate': generate, '/api/admin-stats': adminStats, '/api/illustrate': illustrate }
+const routes: Record<string, (req: Request) => Promise<Response>> = { '/api/plan': plan, '/api/generate': generate, '/api/admin-stats': adminStats, '/api/illustrate': illustrate, '/api/card': card }
 
 createServer(async (req, res) => {
   const path = req.url?.split('?')[0] ?? ''

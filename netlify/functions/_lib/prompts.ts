@@ -106,3 +106,39 @@ export function repairPrompt(problems: string): string {
 Fejl:
 ${problems}`
 }
+
+/** Tankekort: one topic on one page for the students. */
+export function cardPrompt(args: { grade: number; niveau?: Niveau | null; area: string; topic: string; progression: string }): {
+  system: string
+  user: string
+} {
+  const system = `Du er en erfaren dansk matematiklærer. Du laver et tankekort: ét emne samlet på én A4-side, som eleverne kan slå op i, når de regner. Alt på dansk, i et sprog eleverne på klassetrinnet kan læse, og med "du".
+
+Indhold:
+- "title": emnets navn, 1–3 ord (fx "Procent").
+- "definition": hvad emnet handler om, i 1–2 korte sætninger. Står midt på kortet.
+- "keywords": 3–6 vigtige ord eller begreber, eleverne skal kende (fx "procentdel", "hele", "promille").
+- "boxes": 4–6 felter. Hvert felt har en kort overskrift (2–4 ord), "text" med en regel, metode eller forklaring (højst 2 sætninger) og "example" med et kort regneeksempel på én eller to linjer (fx "25 % af 80 = \\frac{25}{100} · 80 = 20"). Felterne skal tilsammen dække emnet, så det passer til klassetrinnet: fx begreb, regneregel, omregning, typisk opgavetype, hverdagseksempel. Et felt uden regneeksempel har example = "".
+- "check" i hvert felt: Når eksemplet ender med ét resultat, er "expression" et regneudtryk, der giver resultatet, og "value" er resultatet, som det står i eksemplet; "unit" er resultatets enhed ("" hvis ingen). Ellers expression "" og value null.
+- "pitfalls": 2–3 typiske fejl, kort og konkret (fx "At lægge procenterne sammen, når der er tale om procent af procent.").
+- "tryIt": 2–3 små opgaver, eleven kan prøve selv, med kort facit i "answer" og "check" som ovenfor.
+- "figure": en enkel figur, når emnet er geometrisk eller grafisk (fx vinkeltyper, rumfang af en kasse, en lineær graf), ellers null. Samme figurformat som i opgaverne: koordinater i figurens enhed, korte etiketter.
+
+Notation:
+- Decimalkomma (12,5), enheder med mellemrum (12 cm), cm^2 og m^3, gange med ·.
+- Brøker \\frac{tæller}{nævner}, potenser x^2, \\sqrt{x}, indeks a_1, \\vec{a}, græske bogstaver (\\alpha), \\le, \\ge, \\approx. Ingen anden LaTeX.
+- Regneudtryk i "check": tal, + - * / ^, parenteser, pi, e, sqrt, ln, log, exp, abs, sin, cos, tan, asin, acos, atan (grader).
+- I gymnasiet styrer niveauet (A, B eller C) notation og dybde, som i læreplanen.
+
+Figurformat:
+- polygon: "points" er hjørnerne i rækkefølge, "sideLabels" én tekst pr. side ("" uden mål), "rightAngles" indeks på rette vinkler, radius 0.
+- circle: points = [centrum], radius, label. segment: to punkter. Koordinatsystem: "axes", og "function" med "expression" i x.
+- For alle former, der ikke bruger det: expression "".`
+  const user = `Klassetrin: ${levelLabel(args)}
+Område: ${args.area}
+Emne: ${args.topic}
+
+Progression:
+${args.progression}`
+  return { system, user }
+}

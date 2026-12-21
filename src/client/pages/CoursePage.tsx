@@ -1,3 +1,4 @@
+import { CardButton } from '../Cards'
 import { useEffect, useMemo, useState } from 'react'
 import { pickRandom } from '../../shared/bank'
 import { blockWeeks, buildCourse, type CourseBlock, type CoursePlan, levelTopics, PERIODS, type PeriodKey, tasksForBlock } from '../../shared/course'
@@ -163,6 +164,7 @@ export function CoursePage({ uid, preferred }: { uid: string; preferred?: string
                           Lav opgavesæt
                         </button>
                       )}
+                      {!b.review && <CardButton level={level} topic={b.topic} />}
                       {!b.review && (
                         <button
                           type="button"

@@ -1,8 +1,9 @@
 import { copyrightLine, LICENSE_LINE } from './license'
 import { sectionRanges } from './exam'
 import { planLessons } from './substitute'
+import type { Card } from './cards'
 import fontkit from '@pdf-lib/fontkit'
-import { PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib'
+import { degrees, PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib'
 import { estMinutes, pointRows, type SavedSet, type Task, partLabel, taskPoints } from './domain'
 export { pointRows } from './domain'
 import { layoutFigure } from './figure'
@@ -241,7 +242,7 @@ class Writer {
     this.page.drawLine({ start: { x: x1, y }, end: { x: x2, y }, thickness, color })
   }
 
-  figure(task: Task, maxW: number, maxH: number, withNote: boolean): { h: number; draw: () => void } {
+  figure(task: Pick<Task, 'figure'>, maxW: number, maxH: number, withNote: boolean, left?: number): { h: number; draw: () => void } {
     const fig = task.figure
     if (!fig) return { h: 0, draw: () => {} }
     const l = layoutFigure(fig, maxW, maxH, 10)
@@ -251,7 +252,7 @@ class Writer {
     return {
       h,
       draw: () => {
-        const ox = M + (this.width - l.width) / 2
+        const ox = left !== undefined ? left + (maxW - l.width) / 2 : M + (this.width - l.width) / 2
         const top = this.y
         const X = (x: number) => ox + x
         const Y = (y: number) => top - y
@@ -670,6 +671,118 @@ export async function substitutePdf(set: SavedSet, fonts: FontBytes): Promise<Ui
     w.y -= 8
   })
   w.footer(set.title, 'Vikarark')
+  return w.pdf.save()
+}
+
+/** 5. Tankekort: one topic on one A4 page, in two columns, for the students. */
+export async function cardPdf(card: Card, fonts: FontBytes): Promise<Uint8Array> {
+  const w = await open(fonts, `Tankekort – ${card.title}`)
+  const level = levelLabel(card)
+  // title band
+  w.page.drawRectangle({ x: 0, y: A4[1] - 92, width: A4[0], height: 92, color: INK })
+  w.text(card.title, M, { font: w.bold, size: 26, color: rgb(1, 1, 1), y: A4[1] - 52 })
+  w.text(`Tankekort · ${level}`, A4[0] - M, { size: 10.5, color: rgb(0.93, 0.65, 0.24), right: true, y: A4[1] - 50 })
+  w.text(card.area, A4[0] - M, { size: 9, color: rgb(0.85, 0.87, 0.9), right: true, y: A4[1] - 66 })
+  w.y = A4[1] - 116
+
+  // the definition in the middle, with the key words
+  const def = w.layout(card.definition, w.bold, 12, w.width - 32)
+  const keys = card.keywords.length ? w.layout(`Husk ordene: ${card.keywords.join(' · ')}`, w.regular, 9.5, w.width - 32) : []
+  const dh = w.height(def) + (keys.length ? w.height(keys) + 6 : 0) + 24
+  w.page.drawRectangle({ x: M, y: w.y - dh, width: w.width, height: dh, color: rgb(0.99, 0.95, 0.88), borderColor: rgb(0.93, 0.65, 0.24), borderWidth: 1.2 })
+  w.y -= 14
+  w.drawLines(def, M + 16)
+  if (keys.length) {
+    w.y -= 6
+    w.drawLines(keys, M + 16, SOFT)
+  }
+  w.y = w.y - 10 - 14
+
+  // boxes in two columns, each placed in the shorter column
+  const GAP = 12
+  const colW = (w.width - GAP) / 2
+  const inner = colW - 20
+  type Block = { h: number; draw: (x: number, top: number) => void }
+  const blocks: Block[] = card.boxes.map((b, i) => {
+    const head = w.layout(`${i + 1}  ${b.heading}`, w.bold, 11, inner)
+    const text = w.layout(b.text, w.regular, 9.5, inner)
+    const ex = b.example.trim() ? w.layout(b.example, w.regular, 10, inner - 10) : []
+    const h = w.height(head) + 4 + w.height(text) + (ex.length ? w.height(ex) + 14 : 0) + 20
+    return {
+      h,
+      draw: (x, top) => {
+        w.page.drawRectangle({ x, y: top - h, width: colW, height: h, borderColor: LINE, borderWidth: 0.8 })
+        w.page.drawRectangle({ x, y: top - 4, width: colW, height: 4, color: INK })
+        w.y = top - 12
+        w.drawLines(head, x + 10)
+        w.y -= 4
+        w.drawLines(text, x + 10, SOFT)
+        if (ex.length) {
+          w.y -= 6
+          const eh = w.height(ex) + 8
+          w.page.drawRectangle({ x: x + 10, y: w.y - eh + 4, width: inner, height: eh, color: BAND })
+          w.y -= 2
+          w.drawLines(ex, x + 15)
+        }
+      },
+    }
+  })
+  if (card.figure) {
+    const fig = w.figure(card, inner, 170, false, 0)
+    const h = fig.h + 34
+    blocks.push({
+      h,
+      draw: (x, top) => {
+        w.page.drawRectangle({ x, y: top - h, width: colW, height: h, borderColor: LINE, borderWidth: 0.8 })
+        w.text('Figur', x + 10, { font: w.bold, size: 11, y: top - 20 })
+        w.y = top - 30
+        w.figure(card, inner, 170, false, x + 10).draw()
+      },
+    })
+  }
+  const top = w.y
+  const cols = [top, top]
+  for (const b of blocks) {
+    const c = cols[0] >= cols[1] ? 0 : 1
+    if (cols[c] - b.h < 150) continue // keep room for the bottom; boxes are capped at six, so this is rare
+    b.draw(M + c * (colW + GAP), cols[c])
+    cols[c] -= b.h + GAP
+  }
+  w.y = Math.min(cols[0], cols[1]) - 2
+
+  // typical mistakes
+  const pit = card.pitfalls.map((p) => w.layout(`•  ${p}`, w.regular, 9.5, w.width - 34))
+  const ph = pit.reduce((h, l) => h + w.height(l) + 2, 0) + 30
+  w.page.drawRectangle({ x: M, y: w.y - ph, width: w.width, height: ph, borderColor: rgb(0.71, 0.22, 0.17), borderWidth: 1 })
+  w.text('Pas på', M + 12, { font: w.bold, size: 11, color: rgb(0.71, 0.22, 0.17), y: w.y - 17 })
+  w.y -= 26
+  for (const l of pit) {
+    w.drawLines(l, M + 14)
+    w.y -= 2
+  }
+  w.y -= 14
+
+  // try it yourself, answers upside down at the bottom
+  w.text('Prøv selv', M, { font: w.bold, size: 11 })
+  w.y -= 16
+  card.tryIt.forEach((t, i) => {
+    const q = w.layout(`${i + 1})  ${t.question}`, w.regular, 10, w.width - 10)
+    w.drawLines(q, M)
+    w.text('Svar:', M + 18, { size: 9.5, color: SOFT, y: w.y - 12 })
+    w.hline(w.y - 14, M + 48, M + 300, LINE, 0.6)
+    w.y -= 24
+  })
+  const facit = `Facit: ${card.tryIt.map((t, i) => `${i + 1}) ${t.answer}`).join('   ')}`
+  const fs = 8.5
+  w.page.drawText(facit.replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2').replace(/\^2/g, '²').replace(/\^3/g, '³'), {
+    x: A4[0] - M,
+    y: 46,
+    size: fs,
+    font: w.regular,
+    color: SOFT,
+    rotate: degrees(180),
+  })
+  w.footer(card.title, 'Tankekort')
   return w.pdf.save()
 }
 

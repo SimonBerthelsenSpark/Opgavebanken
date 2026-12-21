@@ -1,3 +1,4 @@
+import { CardBoard, CardPage } from "./Cards";
 import { ExitBoard, ExitStudentPage } from "./pages/ExitPages";
 import { LessonPage } from "./pages/LessonPage";
 import { Landing } from "./pages/Landing";
@@ -150,6 +151,9 @@ function Shell({ user, path }: { user: User; path: string }) {
   } else if (path === "/timen") {
     page = <LessonPage key={location.search} uid={uid} preferred={preferred} />;
     active = "/timen";
+  } else if (path.startsWith("/tankekort/")) {
+    page = <CardPage uid={uid} id={decodeURIComponent(path.slice(11))} />;
+    active = "/timen";
   } else if (path === "/proever") {
     page = <ExamPage uid={uid} preferred={preferred} />;
     active = "/proever";
@@ -179,7 +183,9 @@ function Shell({ user, path }: { user: User; path: string }) {
   if (path.startsWith("/tavle/") && profile?.onboarded)
     return (
       <IllustrationsContext.Provider value={illustrations}>
-        {path.startsWith("/tavle/exit/") ? (
+        {path.startsWith("/tavle/kort/") ? (
+          <CardBoard id={decodeURIComponent(path.slice(12))} />
+        ) : path.startsWith("/tavle/exit/") ? (
           <ExitBoard uid={uid} token={decodeURIComponent(path.slice(12))} />
         ) : path.startsWith("/tavle/saet/") ? (
           <BoardSetPage uid={uid} id={decodeURIComponent(path.slice(12))} />

@@ -1,6 +1,7 @@
 import type { CoursePlan } from '../shared/course'
 import type { ExamInfo } from '../shared/exam'
 import type { ExitAnswer, ExitKey, ExitTicket } from '../shared/exit'
+import type { Card } from '../shared/cards'
 import {
   addDoc,
   collection,
@@ -521,3 +522,26 @@ export function useMyExits(uid: string) {
   )
   return rows
 }
+
+// ---- tankekort: shared by all teachers, like the tasks
+
+export function useCards() {
+  const [cards, setCards] = useState<Card[] | undefined>(undefined)
+  useEffect(
+    () =>
+      onSnapshot(
+        query(collection(db, 'cards'), orderBy('createdAt', 'desc')),
+        (snap) => setCards(snap.docs.map((d) => decodeTask({ ...(d.data() as Card), id: d.id }))),
+        () => setCards([]),
+      ),
+    [],
+  )
+  return cards
+}
+
+export async function saveCard(uid: string, card: Omit<Card, 'id' | 'ownerUid' | 'createdAt'>): Promise<string> {
+  const ref = await addDoc(collection(db, 'cards'), clean(encodeTask({ ...card, ownerUid: uid, createdAt: Date.now() })))
+  return ref.id
+}
+
+export const deleteCard = (id: string) => deleteDoc(doc(db, 'cards', id))

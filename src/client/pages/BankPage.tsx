@@ -1,3 +1,5 @@
+import { CardButton } from '../Cards'
+import { levelKey as cardLevel } from '../../shared/levels'
 import { useEffect, useMemo, useState } from 'react'
 import { EMPTY_FILTERS, type Filters, filtersActive, matches, pickRandom } from '../../shared/bank'
 import { AREAS, DIFFICULTIES, estMinutes, type Task, taskPoints } from '../../shared/domain'
@@ -524,6 +526,7 @@ function BankRow(props: {
                   <button type="button" className="btn outline sm" onClick={() => navigate(`/tavle/opgave/${encodeURIComponent(t.id)}`)}>
                     ▶ Vis på tavlen
                   </button>
+                  <CardButton level={cardLevel(t)} topic={t.topic} />
                 </div>
                 <CollectionPicker uid={props.uid} taskId={t.id} collections={props.collections} />
                 <VariantBox uid={props.uid} task={t} />

@@ -1,4 +1,4 @@
-import { mockPlan, mockTasks } from './mock'
+import { mockCard, mockPlan, mockTasks } from './mock'
 
 export interface Msg {
   role: 'system' | 'user' | 'assistant'
@@ -20,7 +20,7 @@ export class AiError extends Error {
  * With MOCK_AI=1 (local development and tests) a deterministic local generator answers instead.
  */
 export async function structuredCall<T>(args: {
-  name: 'plan' | 'tasks'
+  name: 'plan' | 'tasks' | 'card'
   schema: object
   messages: Msg[]
   timeoutMs: number
@@ -28,7 +28,7 @@ export async function structuredCall<T>(args: {
   if (process.env.MOCK_AI === '1') {
     const delay = Number(process.env.MOCK_AI_DELAY_MS ?? 0)
     if (delay) await new Promise((r) => setTimeout(r, delay))
-    return (args.name === 'plan' ? mockPlan(args.messages) : mockTasks(args.messages)) as T
+    return (args.name === 'plan' ? mockPlan(args.messages) : args.name === 'card' ? mockCard(args.messages) : mockTasks(args.messages)) as T
   }
   const key = process.env.OPENAI_API_KEY
   if (!key) throw new AiError('OPENAI_API_KEY mangler på serveren.', 500)

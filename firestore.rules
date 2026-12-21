@@ -47,6 +47,24 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.ownerUid == request.auth.uid || isAdmin());
     }
 
+    // Tankekort are shared like the tasks: every teacher can read them, teachers with a verified
+    // e-mail can add them, and only the teacher who made one (or an admin) can change or delete it.
+    match /cards/{cardId} {
+      allow read: if request.auth != null;
+      allow create: if verified()
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.boxes is list
+        && request.resource.data.boxes.size() >= 3
+        && request.resource.data.boxes.size() <= 6;
+      allow update: if request.auth != null
+        && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid;
+      allow delete: if request.auth != null && (resource.data.ownerUid == request.auth.uid || isAdmin());
+    }
+
     // One profile per teacher (written by the teacher at login). Every teacher can see the admin overview.
     match /profiles/{uid} {
       allow read: if request.auth != null;

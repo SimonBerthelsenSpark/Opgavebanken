@@ -117,3 +117,23 @@ describe('exit candidates', () => {
     expect(exitCandidates([good, bad], '5', '').map((p) => p.task.id)).toEqual([good.id])
   })
 })
+
+describe('tankekort', () => {
+  it('recomputes the examples and answers, and catches a wrong one', async () => {
+    const { mockCard } = await import('../netlify/functions/_lib/mock')
+    const { checkCard, cardContentSchema, findCard } = await import('../src/shared/cards')
+    const card = cardContentSchema.parse(mockCard([{ role: 'user', content: 'Emne: Procent' }]))
+    expect(checkCard(card)).toEqual({ issues: [], checked: 6 })
+    const wrong = { ...card, boxes: card.boxes.map((b, i) => (i === 1 ? { ...b, example: '25 % af 80 = 25' } : b)) }
+    const r = checkCard(wrong)
+    expect(r.issues.length).toBe(1)
+    expect(r.issues[0].message).toContain('Felt 2')
+    const stored = [
+      { grade: 6, niveau: null, topic: 'Procent', createdAt: 1 },
+      { grade: 6, niveau: null, topic: 'Procent og rabat', createdAt: 2 },
+      { grade: 7, niveau: null, topic: 'Procent', createdAt: 3 },
+    ]
+    expect(findCard(stored, '6', 'procent')?.createdAt).toBe(2)
+    expect(findCard(stored, '8', 'Procent')).toBeUndefined()
+  })
+})

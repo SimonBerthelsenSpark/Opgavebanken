@@ -124,3 +124,25 @@ export function mockTasks(messages: Msg[]) {
   })
   return { tasks }
 }
+
+export function mockCard(messages: Msg[]) {
+  const user = messages.find((m) => m.role === 'user')?.content ?? ''
+  const topic = field(user, 'Emne') || 'Procent'
+  return {
+    title: topic,
+    definition: `${topic} handler om at finde en del af en helhed. Procent betyder hundrededele.`,
+    keywords: ['procentdel', 'det hele', 'hundrededele'],
+    boxes: [
+      { heading: 'Hvad er procent?', text: '1 % er en hundrededel af det hele.', example: '1 % af 300 = 3', check: { expression: '300/100', value: 3, unit: '' } },
+      { heading: 'Procent af et tal', text: 'Gang tallet med procenten og del med 100.', example: '25 % af 80 = 20', check: { expression: '80*25/100', value: 20, unit: '' } },
+      { heading: 'Fra brøk til procent', text: 'Gør nævneren til 100.', example: '\\frac{3}{4} = \\frac{75}{100} = 75 %', check: { expression: '3/4*100', value: 75, unit: '%' } },
+      { heading: 'Rabat', text: 'Træk rabatten fra den gamle pris.', example: '200 kr. med 10 % rabat koster 180 kr.', check: { expression: '200-200*10/100', value: 180, unit: 'kr.' } },
+    ],
+    pitfalls: ['At glemme at dele med 100.', 'At lægge procenter sammen, når der er tale om procent af procent.'],
+    tryIt: [
+      { question: 'Hvad er 10 % af 450?', answer: '45', check: { expression: '450*10/100', value: 45, unit: '' } },
+      { question: 'En jakke koster 600 kr. og sættes 20 % ned. Hvad koster den nu?', answer: '480 kr.', check: { expression: '600*0.8', value: 480, unit: 'kr.' } },
+    ],
+    figure: null,
+  }
+}

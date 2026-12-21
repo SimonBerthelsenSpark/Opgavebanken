@@ -1,3 +1,5 @@
+import { CardButton } from '../Cards'
+import { levelKey } from '../../shared/levels'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { estMinutes, type SavedSet, type Task, taskPoints } from '../../shared/domain'
 import { levelLabel } from '../../shared/levels'
@@ -373,6 +375,7 @@ export function SavedSetPage({ uid, id }: { uid: string; id: string }) {
           </span>
         </label>
       </section>
+      <SetCards set={set} />
       <ResultsPanel
         uid={uid}
         set={set}
@@ -508,5 +511,22 @@ function FileIcon({ accent }: { accent: string }) {
       </text>
       <path d="M8 14h14M8 19h18M8 24h12" stroke="#dde1e6" strokeWidth="2" strokeLinecap="round" />
     </svg>
+  )
+}
+
+/** Tankekort for the topics in the set, to print with it or show on the board. */
+function SetCards({ set }: { set: SavedSet }) {
+  const topics = [...new Map(set.tasks.map((t) => [`${levelKey(t)}|${t.topic}`, { level: levelKey(t), topic: t.topic }])).values()].slice(0, 6)
+  if (!topics.length) return null
+  return (
+    <section className="panel" aria-label="Tankekort til sættet">
+      <h2>Tankekort til sættets emner</h2>
+      <p className="muted small">Print et tankekort med opgavesættet, så eleverne kan slå op, mens de regner.</p>
+      <div className="actions">
+        {topics.map((t) => (
+          <CardButton key={`${t.level}|${t.topic}`} level={t.level} topic={t.topic} className="btn outline sm" />
+        ))}
+      </div>
+    </section>
   )
 }

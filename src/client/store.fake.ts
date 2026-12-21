@@ -1,3 +1,4 @@
+import type { Card } from '../shared/cards'
 import type { ExitAnswer, ExitKey, ExitTicket } from '../shared/exit'
 import type { CoursePlan } from '../shared/course'
 import type { ExamInfo } from '../shared/exam'
@@ -31,6 +32,7 @@ const db = {
   progression: null as Progression | null,
   plans: new Map<string, CoursePlan>(),
   exits: new Map<string, ExitTicket>(),
+  cards: [] as Card[],
   exitKeys: new Map<string, ExitKey>(),
   exitAnswers: new Map<string, ExitAnswer[]>(),
 }
@@ -319,4 +321,18 @@ export function useExitKey(_uid: string, token: string) {
 }
 export function useMyExits(_uid: string) {
   return useLive(() => clone([...db.exitKeys.values()].sort((a, b) => b.createdAt - a.createdAt))) as ExitKey[]
+}
+
+export function useCards() {
+  return useLive(() => db.cards.map((c) => decodeTask(clone(c)))) as Card[] | undefined
+}
+export async function saveCard(uid: string, card: Omit<Card, 'id' | 'ownerUid' | 'createdAt'>) {
+  const id = `c${db.cards.length + 1}`
+  db.cards.unshift(write(encodeTask({ ...card, id, ownerUid: uid, createdAt: Date.now() })) as Card)
+  emit()
+  return id
+}
+export async function deleteCard(id: string) {
+  db.cards = db.cards.filter((c) => c.id !== id)
+  emit()
 }
