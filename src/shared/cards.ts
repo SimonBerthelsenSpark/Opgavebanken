@@ -3,6 +3,7 @@ import { agrees, answerMentions, evaluate, formatDa } from './calc'
 import { AREAS, figureSchema, type Issue, niveauSchema } from './domain'
 import { figureProblems } from './figure'
 import { normalizeMath } from './mathtext'
+import { NO_VISUAL, visualProblems, visualSchema } from './visuals'
 
 /**
  * Tankekort: one topic on one A4 page for the students. A short definition in the middle, a few
@@ -22,6 +23,8 @@ export const cardBoxSchema = z.object({
   /** A worked example; may be empty. */
   example: z.string().max(300),
   check: checkSchema,
+  /** A small exact drawing (fraction pie, box with measures, angle, …); older cards have none. */
+  visual: visualSchema.default(NO_VISUAL),
 })
 
 export const cardContentSchema = z.object({
@@ -93,6 +96,7 @@ export function checkCard(card: CardContent): { issues: Issue[]; checked: number
   card.boxes.forEach((b, i) => {
     if (b.check.expression.trim() && !b.example.trim()) issues.push({ level: 'error', message: `Felt ${i + 1}: der er en beregning, men intet eksempel.` })
     else one(`Felt ${i + 1} ("${b.heading}")`, b.example, b.check)
+    for (const p of visualProblems(b.visual ?? NO_VISUAL)) issues.push({ level: 'error', message: `Felt ${i + 1}: ${p}` })
   })
   card.tryIt.forEach((t, i) => one(`Prøv selv ${i + 1}`, t.answer, t.check))
   if (card.figure) for (const p of figureProblems(card.figure)) issues.push({ level: 'error', message: `Figuren: ${p}` })
@@ -114,3 +118,10 @@ export function findCard<T extends Pick<Card, 'grade' | 'niveau' | 'topic' | 'cr
 }
 
 const levelKeyOf = (c: { grade: number; niveau?: string | null }) => `${c.grade}${c.niveau ?? ''}`
+
+/** The box from a topic's tankekort to put on a task sheet as "Husk": preferably one with a drawing. */
+export function rememberBox(card: Pick<CardContent, 'boxes'> | undefined) {
+  if (!card?.boxes.length) return undefined
+  const b = card.boxes.find((x) => x.visual && x.visual.kind !== 'none') ?? card.boxes[0]
+  return { heading: b.heading, text: b.text, example: b.example, visual: b.visual }
+}

@@ -1,5 +1,6 @@
 import { AREAS, DIFFICULTIES } from '../../../src/shared/domain'
 import { LEVEL_KEYS } from '../../../src/shared/levels'
+import { VISUAL_KINDS } from '../../../src/shared/visuals'
 
 /** JSON Schemas for OpenAI Structured Outputs (strict mode: every key required, no extra keys). */
 
@@ -88,7 +89,7 @@ export const cardJsonSchema = obj({
   title: str,
   definition: str,
   keywords: arr(str),
-  boxes: arr(obj({ heading: str, text: str, example: str, check })),
+  boxes: arr(obj({ heading: str, text: str, example: str, check, visual: obj({ kind: { type: 'string', enum: [...VISUAL_KINDS] }, a: num, b: num, c: num, values: arr(num), labels: arr(str) }) })),
   pitfalls: arr(str),
   tryIt: arr(obj({ question: str, answer: str, check })),
   figure: { anyOf: [figure, { type: 'null' }] },

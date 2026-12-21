@@ -133,10 +133,11 @@ export function mockCard(messages: Msg[]) {
     definition: `${topic} handler om at finde en del af en helhed. Procent betyder hundrededele.`,
     keywords: ['procentdel', 'det hele', 'hundrededele'],
     boxes: [
-      { heading: 'Hvad er procent?', text: '1 % er en hundrededel af det hele.', example: '1 % af 300 = 3', check: { expression: '300/100', value: 3, unit: '' } },
-      { heading: 'Procent af et tal', text: 'Gang tallet med procenten og del med 100.', example: '25 % af 80 = 20', check: { expression: '80*25/100', value: 20, unit: '' } },
-      { heading: 'Fra brøk til procent', text: 'Gør nævneren til 100.', example: '\\frac{3}{4} = \\frac{75}{100} = 75 %', check: { expression: '3/4*100', value: 75, unit: '%' } },
-      { heading: 'Rabat', text: 'Træk rabatten fra den gamle pris.', example: '200 kr. med 10 % rabat koster 180 kr.', check: { expression: '200-200*10/100', value: 180, unit: 'kr.' } },
+      { heading: 'Hvad er procent?', text: '1 % er en hundrededel af det hele.', example: '1 % af 300 = 3', check: { expression: '300/100', value: 3, unit: '' }, visual: { kind: 'percent-grid', a: 1, b: 0, c: 0, values: [], labels: [] } },
+      { heading: 'Procent af et tal', text: 'Gang tallet med procenten og del med 100.', example: '25 % af 80 = 20', check: { expression: '80*25/100', value: 20, unit: '' }, visual: { kind: 'fraction-circle', a: 1, b: 4, c: 0, values: [], labels: [] } },
+      { heading: 'Fra brøk til procent', text: 'Gør nævneren til 100.', example: '\\frac{3}{4} = \\frac{75}{100} = 75 %', check: { expression: '3/4*100', value: 75, unit: '%' }, visual: { kind: 'fraction-bar', a: 3, b: 4, c: 0, values: [], labels: [] } },
+      { heading: 'Rabat', text: 'Træk rabatten fra den gamle pris.', example: '200 kr. med 10 % rabat koster 180 kr.', check: { expression: '200-200*10/100', value: 180, unit: 'kr.' }, visual: { kind: 'bar-chart', a: 0, b: 0, c: 0, values: [200, 180], labels: ['Før', 'Efter'] } },
+      { heading: 'I hverdagen', text: 'Procent bruges ved rabat, renter, moms og statistik.', example: '', check: { expression: '', value: null, unit: '' }, visual: { kind: 'none', a: 0, b: 0, c: 0, values: [], labels: [] } },
     ],
     pitfalls: ['At glemme at dele med 100.', 'At lægge procenter sammen, når der er tale om procent af procent.'],
     tryIt: [

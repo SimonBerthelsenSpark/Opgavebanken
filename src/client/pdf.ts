@@ -65,3 +65,8 @@ export function downloadPdf(bytes: Uint8Array, filename: string) {
   setTimeout(() => a.remove(), 2000)
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
+
+export const buildVisualTasksPdf = async (
+  title: string,
+  tasks: { task: import('../shared/domain').Task; remember?: { heading: string; text: string; example: string; visual?: import('../shared/visuals').Visual } }[],
+) => (await import('../shared/pdfcore')).visualTasksPdf(title, tasks, await loadFonts())

@@ -520,9 +520,12 @@ function SetCards({ set }: { set: SavedSet }) {
   if (!topics.length) return null
   return (
     <section className="panel" aria-label="Tankekort til sættet">
-      <h2>Tankekort til sættets emner</h2>
-      <p className="muted small">Print et tankekort med opgavesættet, så eleverne kan slå op, mens de regner.</p>
+      <h2>Visuelt</h2>
+      <p className="muted small">Print et tankekort med opgavesættet, så eleverne kan slå op, mens de regner, eller vis opgaverne som tankekort.</p>
       <div className="actions">
+        <button type="button" className="btn primary sm" onClick={() => navigate(`/timen?visuel&saet=${encodeURIComponent(set.id)}`)}>
+          Vis opgaverne visuelt
+        </button>
         {topics.map((t) => (
           <CardButton key={`${t.level}|${t.topic}`} level={t.level} topic={t.topic} className="btn outline sm" />
         ))}

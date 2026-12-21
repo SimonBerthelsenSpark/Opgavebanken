@@ -1,3 +1,4 @@
+import { VisualBoard } from "./pages/VisualTasks";
 import { CardBoard, CardPage } from "./Cards";
 import { ExitBoard, ExitStudentPage } from "./pages/ExitPages";
 import { LessonPage } from "./pages/LessonPage";
@@ -41,8 +42,13 @@ export function navigate(path: string) {
 
 function usePath() {
   const [path, setPath] = useState(location.pathname);
+  // the query (e.g. /timen?visuel) also picks what a page shows, so a change in it must re-render
+  const [, setSearch] = useState(location.search);
   useEffect(() => {
-    const on = () => setPath(location.pathname);
+    const on = () => {
+      setPath(location.pathname);
+      setSearch(location.search);
+    };
     window.addEventListener("popstate", on);
     return () => window.removeEventListener("popstate", on);
   }, []);
@@ -183,7 +189,9 @@ function Shell({ user, path }: { user: User; path: string }) {
   if (path.startsWith("/tavle/") && profile?.onboarded)
     return (
       <IllustrationsContext.Provider value={illustrations}>
-        {path.startsWith("/tavle/kort/") ? (
+        {path === "/tavle/visuel" ? (
+          <VisualBoard uid={uid} />
+        ) : path.startsWith("/tavle/kort/") ? (
           <CardBoard id={decodeURIComponent(path.slice(12))} />
         ) : path.startsWith("/tavle/exit/") ? (
           <ExitBoard uid={uid} token={decodeURIComponent(path.slice(12))} />

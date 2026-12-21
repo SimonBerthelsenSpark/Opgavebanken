@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import { CardsTab } from '../Cards'
+import { VisualTasksTab } from './VisualTasks'
 import { ExitSetup } from './ExitPages'
 import { SubstitutePage } from './SubstitutePage'
 
 /** "Til timen": tools for the lesson itself. */
 export function LessonPage({ uid, preferred }: { uid: string; preferred?: string }) {
   const q = location.search
-  const [tab, setTab] = useState<'kort' | 'exit' | 'vikar'>(q.includes('vikar') ? 'vikar' : q.includes('exit') ? 'exit' : 'kort')
+  const [tab, setTab] = useState<'kort' | 'visuel' | 'exit' | 'vikar'>(
+    q.includes('vikar') ? 'vikar' : q.includes('exit') ? 'exit' : q.includes('visuel') ? 'visuel' : 'kort',
+  )
   return (
     <>
       <div className="page-head">
@@ -16,6 +19,7 @@ export function LessonPage({ uid, preferred }: { uid: string; preferred?: string
         {(
           [
             ['kort', 'Tankekort'],
+            ['visuel', 'Visuelle opgaver'],
             ['exit', 'Exit ticket'],
             ['vikar', 'Vikarpakke'],
           ] as const
@@ -27,6 +31,8 @@ export function LessonPage({ uid, preferred }: { uid: string; preferred?: string
       </div>
       {tab === 'kort' ? (
         <CardsTab uid={uid} preferred={preferred} />
+      ) : tab === 'visuel' ? (
+        <VisualTasksTab uid={uid} preferred={preferred} />
       ) : tab === 'exit' ? (
         <ExitSetup uid={uid} preferred={preferred} />
       ) : (

@@ -1,6 +1,7 @@
 import { AREAS, type PlanItem } from '../../../src/shared/domain'
 import { LEVELS, levelKey, levelLabel, type Niveau } from '../../../src/shared/levels'
 import { topicCatalogText } from '../../../src/shared/progression'
+import { VISUAL_GUIDE } from '../../../src/shared/visuals'
 
 export function planPrompt(args: {
   grade: number
@@ -120,6 +121,9 @@ Indhold:
 - "keywords": 3–6 vigtige ord eller begreber, eleverne skal kende (fx "procentdel", "hele", "promille").
 - "boxes": 4–6 felter. Hvert felt har en kort overskrift (2–4 ord), "text" med en regel, metode eller forklaring (højst 2 sætninger) og "example" med et kort regneeksempel på én eller to linjer (fx "25 % af 80 = \\frac{25}{100} · 80 = 20"). Felterne skal tilsammen dække emnet, så det passer til klassetrinnet: fx begreb, regneregel, omregning, typisk opgavetype, hverdagseksempel. Et felt uden regneeksempel har example = "".
 - "check" i hvert felt: Når eksemplet ender med ét resultat, er "expression" et regneudtryk, der giver resultatet, og "value" er resultatet, som det står i eksemplet; "unit" er resultatets enhed ("" hvis ingen). Ellers expression "" og value null.
+- "visual" i hvert felt: en lille, præcis tegning, der viser feltets pointe, så eleverne kan SE det (fx en brøk som lagkage, en kasse med mål til rumfang, en vinkel, en tallinje). Giv de fleste felter en tegning, men kun når den hjælper; ellers kind "none". Tallene i tegningen skal passe med feltets eksempel. Mulige tegninger:
+${VISUAL_GUIDE}
+- Gør gerne det sidste felt til "I hverdagen" med eksempler på, hvor emnet bruges.
 - "pitfalls": 2–3 typiske fejl, kort og konkret (fx "At lægge procenterne sammen, når der er tale om procent af procent.").
 - "tryIt": 2–3 små opgaver, eleven kan prøve selv, med kort facit i "answer" og "check" som ovenfor.
 - "figure": en enkel figur, når emnet er geometrisk eller grafisk (fx vinkeltyper, rumfang af en kasse, en lineær graf), ellers null. Samme figurformat som i opgaverne: koordinater i figurens enhed, korte etiketter.

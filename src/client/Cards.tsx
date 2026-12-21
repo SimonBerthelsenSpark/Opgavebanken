@@ -6,7 +6,8 @@ import { LEVELS, levelKey, levelLabel, levelOf } from '../shared/levels'
 import { progressionContext } from '../shared/progression'
 import { makeCard, newRequestId } from './api'
 import { navigate } from './App'
-import { FigureView, MathText } from './components'
+import { MathText } from './components'
+import { MindMap } from './MindMap'
 import { auth } from './firebase'
 import { deleteCard, saveCard, useCards, useProgression } from './store'
 
@@ -17,77 +18,66 @@ export function openCard(cards: Card[] | undefined, level: string, topic: string
   else navigate(`/timen?kort&niveau=${encodeURIComponent(level)}&emne=${encodeURIComponent(topic)}`)
 }
 
-/** The card on screen: definition in the middle, boxes around it, mistakes and "prøv selv". */
+/** The card on screen, in the mind-map layout: the subject in a bubble, numbered boxes around it. */
 export function CardView({ card, level, big = false }: { card: CardContent; level: string; big?: boolean }) {
   return (
-    <article className={`tcard${big ? ' big' : ''}`}>
-      <header className="tcard-head">
-        <h2>{card.title}</h2>
-        <span>Tankekort · {level}</span>
-      </header>
-      <div className="tcard-def">
-        <p>
-          <MathText text={card.definition} />
-        </p>
-        {card.keywords.length > 0 && (
-          <p className="tcard-keys">
-            Husk ordene:{' '}
-            {card.keywords.map((k) => (
-              <span key={k} className="tcard-key">
-                {k}
-              </span>
-            ))}
-          </p>
-        )}
-      </div>
-      <div className="tcard-boxes">
-        {card.boxes.map((b, i) => (
-          <section key={i} className="tcard-box">
-            <h3>
-              <span className="tcard-n">{i + 1}</span> {b.heading}
-            </h3>
-            <p className="tcard-text">
+    <MindMap
+      big={big}
+      title={card.title}
+      label={`Tankekort · ${level}`}
+      intro={<MathText text={card.definition} />}
+      introFigure={card.figure}
+      center={card.title}
+      centerNote={card.keywords.join(' · ')}
+      boxes={card.boxes.map((b) => ({
+        heading: b.heading,
+        visual: b.visual,
+        body: (
+          <>
+            <p className="mm-text">
               <MathText text={b.text} />
             </p>
             {b.example.trim() && (
-              <p className="tcard-ex">
+              <p className="mm-ex">
                 <MathText text={b.example} />
               </p>
             )}
-          </section>
-        ))}
-        {card.figure && (
-          <section className="tcard-box">
-            <h3>Figur</h3>
-            <FigureView figure={card.figure} maxWidth={big ? 460 : 320} maxHeight={big ? 300 : 200} />
-          </section>
-        )}
-      </div>
-      <section className="tcard-pit">
-        <h3>Pas på</h3>
-        <ul>
-          {card.pitfalls.map((p, i) => (
-            <li key={i}>
-              <MathText text={p} />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section className="tcard-try">
-        <h3>Prøv selv</h3>
-        <ol>
-          {card.tryIt.map((t, i) => (
-            <li key={i}>
-              <MathText text={t.question} />
-              <details>
-                <summary>Vis facit</summary>
-                <MathText text={t.answer} />
-              </details>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </article>
+          </>
+        ),
+      }))}
+      bottom={[
+        {
+          title: 'Pas på',
+          color: '#c2413a',
+          body: (
+            <ul>
+              {card.pitfalls.map((p, i) => (
+                <li key={i}>
+                  <MathText text={p} />
+                </li>
+              ))}
+            </ul>
+          ),
+        },
+        {
+          title: 'Prøv selv',
+          color: '#2f6fb3',
+          body: (
+            <ol>
+              {card.tryIt.map((t, i) => (
+                <li key={i}>
+                  <MathText text={t.question} />
+                  <details>
+                    <summary>Vis facit</summary>
+                    <MathText text={t.answer} />
+                  </details>
+                </li>
+              ))}
+            </ol>
+          ),
+        },
+      ]}
+    />
   )
 }
 

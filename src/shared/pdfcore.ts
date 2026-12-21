@@ -2,6 +2,7 @@ import { copyrightLine, LICENSE_LINE } from './license'
 import { sectionRanges } from './exam'
 import { planLessons } from './substitute'
 import type { Card } from './cards'
+import { MM_COLORS, type Visual, visualPrims, type VPrim, VC } from './visuals'
 import fontkit from '@pdf-lib/fontkit'
 import { degrees, PDFDocument, type PDFFont, type PDFPage, rgb } from 'pdf-lib'
 import { estMinutes, pointRows, type SavedSet, type Task, partLabel, taskPoints } from './domain'
@@ -674,115 +675,273 @@ export async function substitutePdf(set: SavedSet, fonts: FontBytes): Promise<Ui
   return w.pdf.save()
 }
 
-/** 5. Tankekort: one topic on one A4 page, in two columns, for the students. */
-export async function cardPdf(card: Card, fonts: FontBytes): Promise<Uint8Array> {
-  const w = await open(fonts, `Tankekort – ${card.title}`)
-  const level = levelLabel(card)
-  // title band
-  w.page.drawRectangle({ x: 0, y: A4[1] - 92, width: A4[0], height: 92, color: INK })
-  w.text(card.title, M, { font: w.bold, size: 26, color: rgb(1, 1, 1), y: A4[1] - 52 })
-  w.text(`Tankekort · ${level}`, A4[0] - M, { size: 10.5, color: rgb(0.93, 0.65, 0.24), right: true, y: A4[1] - 50 })
-  w.text(card.area, A4[0] - M, { size: 9, color: rgb(0.85, 0.87, 0.9), right: true, y: A4[1] - 66 })
-  w.y = A4[1] - 116
+/** A box in a mind-map page: number badge, heading, text, a worked example, a drawing, answer lines. */
+export interface MMBox {
+  heading: string
+  text?: string
+  example?: string
+  visual?: Visual
+  lines?: number
+}
 
-  // the definition in the middle, with the key words
-  const def = w.layout(card.definition, w.bold, 12, w.width - 32)
-  const keys = card.keywords.length ? w.layout(`Husk ordene: ${card.keywords.join(' · ')}`, w.regular, 9.5, w.width - 32) : []
-  const dh = w.height(def) + (keys.length ? w.height(keys) + 6 : 0) + 24
-  w.page.drawRectangle({ x: M, y: w.y - dh, width: w.width, height: dh, color: rgb(0.99, 0.95, 0.88), borderColor: rgb(0.93, 0.65, 0.24), borderWidth: 1.2 })
-  w.y -= 14
-  w.drawLines(def, M + 16)
-  if (keys.length) {
-    w.y -= 6
-    w.drawLines(keys, M + 16, SOFT)
+/** A page in the "tankekort" style: the subject in a bubble in the middle, numbered boxes around it. */
+export interface MMSpec {
+  title: string
+  label: string
+  intro?: string
+  introFigure?: Pick<Task, 'figure'> | null
+  center: string
+  centerNote?: string
+  boxes: MMBox[]
+  bottom: { title: string; color: string; items: string[]; answerLines?: boolean }[]
+  facit?: string
+}
+
+
+const hex = (raw: string) => {
+  const h = raw.length === 4 ? `#${raw[1]}${raw[1]}${raw[2]}${raw[2]}${raw[3]}${raw[3]}` : raw
+  return rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255)
+}
+const tint = (h: string, k = 0.9) => {
+  const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
+  return rgb(...(c.map((x) => x + (1 - x) * k) as [number, number, number]))
+}
+const roundRect = (x: number, y: number, w: number, h: number, r: number) =>
+  `M${x + r} ${y} L${x + w - r} ${y} A${r} ${r} 0 0 1 ${x + w} ${y + r} L${x + w} ${y + h - r} A${r} ${r} 0 0 1 ${x + w - r} ${y + h} L${x + r} ${y + h} A${r} ${r} 0 0 1 ${x} ${y + h - r} L${x} ${y + r} A${r} ${r} 0 0 1 ${x + r} ${y} Z`
+
+/** Draws one mind-map page (top-down coordinates inside; pdf-lib's are bottom-up). */
+function mindMapPage(w: Writer, spec: MMSpec) {
+  const H = A4[1]
+  const P = (top: number) => H - top
+  const svg = (d: string, o: { fill?: ReturnType<typeof rgb>; stroke?: ReturnType<typeof rgb>; width?: number; dash?: boolean } = {}) =>
+    w.page.drawSvgPath(d, { x: 0, y: H, color: o.fill, borderColor: o.stroke, borderWidth: o.stroke ? (o.width ?? 1) : undefined, borderDashArray: o.dash ? [3, 2] : undefined })
+
+  // title
+  const tw = w.textWidth(spec.title, w.bold, 26)
+  w.text(spec.title, (A4[0] - tw) / 2, { font: w.bold, size: 26, y: P(56) })
+  w.page.drawLine({ start: { x: (A4[0] - tw) / 2, y: P(62) }, end: { x: (A4[0] + tw) / 2, y: P(62) }, thickness: 3, color: hex('#eca53e') })
+  w.text(spec.label, A4[0] - M, { size: 8.5, color: SOFT, right: true, y: P(24) })
+  let top = 78
+
+  // the banner under the title (definition, or a task's text with its figure)
+  if (spec.intro) {
+    const figW = spec.introFigure?.figure ? 170 : 0
+    const lines = w.layout(spec.intro, w.regular, 10.5, w.width - 28 - figW)
+    const fig = figW ? w.figure(spec.introFigure!, figW - 10, 140, false, A4[0] - M - figW) : null
+    const h = Math.max(w.height(lines), fig?.h ?? 0) + 20
+    svg(roundRect(M, top, w.width, h, 10), { fill: hex('#fdf3e2'), stroke: hex('#eca53e'), width: 1.2 })
+    w.y = P(top + 10)
+    w.drawLines(lines, M + 14)
+    if (fig) {
+      w.y = P(top + 10)
+      fig.draw()
+    }
+    top += h + 14
   }
-  w.y = w.y - 10 - 14
 
-  // boxes in two columns, each placed in the shorter column
-  const GAP = 12
-  const colW = (w.width - GAP) / 2
+  // bottom panels
+  const PW = spec.bottom.length ? (w.width - 12 * (spec.bottom.length - 1)) / spec.bottom.length : 0
+  const panels = spec.bottom.map((b) => {
+    const items = b.items.map((t, i) => w.layout(b.answerLines ? `${i + 1})  ${t}` : `•  ${t}`, w.regular, 9.5, PW - 24))
+    const h = 30 + items.reduce((s, l) => s + w.height(l) + (b.answerLines ? 20 : 3), 0)
+    return { ...b, itemLines: items, h }
+  })
+  const bottomH = panels.length ? Math.max(...panels.map((p) => p.h)) : 0
+  const bottomTop = H - M - 26 - bottomH
+  const areaTop = top + 4
+  const area = bottomTop - areaTop - 14
+
+  // boxes in two columns around the bubble
+  const colW = 166
   const inner = colW - 20
-  type Block = { h: number; draw: (x: number, top: number) => void }
-  const blocks: Block[] = card.boxes.map((b, i) => {
-    const head = w.layout(`${i + 1}  ${b.heading}`, w.bold, 11, inner)
-    const text = w.layout(b.text, w.regular, 9.5, inner)
-    const ex = b.example.trim() ? w.layout(b.example, w.regular, 10, inner - 10) : []
-    const h = w.height(head) + 4 + w.height(text) + (ex.length ? w.height(ex) + 14 : 0) + 20
-    return {
-      h,
-      draw: (x, top) => {
-        w.page.drawRectangle({ x, y: top - h, width: colW, height: h, borderColor: LINE, borderWidth: 0.8 })
-        w.page.drawRectangle({ x, y: top - 4, width: colW, height: 4, color: INK })
-        w.y = top - 12
-        w.drawLines(head, x + 10)
-        w.y -= 4
-        w.drawLines(text, x + 10, SOFT)
-        if (ex.length) {
-          w.y -= 6
-          const eh = w.height(ex) + 8
-          w.page.drawRectangle({ x: x + 10, y: w.y - eh + 4, width: inner, height: eh, color: BAND })
-          w.y -= 2
-          w.drawLines(ex, x + 15)
-        }
-      },
+  const measure = (b: MMBox, vh: number, size: number) => {
+    const head = w.layout(b.heading, w.bold, size + 1.5, inner - 26)
+    const text = b.text ? w.layout(b.text, w.regular, size, inner) : []
+    const ex = b.example?.trim() ? w.layout(b.example, w.regular, size + 0.5, inner - 12) : []
+    const prims = visualPrims(b.visual, inner, vh)
+    const h = 12 + Math.max(18, w.height(head)) + (text.length ? w.height(text) + 4 : 0) + (ex.length ? w.height(ex) + 12 : 0) + (prims ? vh + 6 : 0) + (b.lines ?? 0) * 18 + 8
+    return { head, text, ex, prims, h }
+  }
+  const half = Math.ceil(spec.boxes.length / 2)
+  const cols = [spec.boxes.slice(0, half), spec.boxes.slice(half)]
+  let vh = 66
+  let size = 9.5
+  let m = spec.boxes.map((b) => measure(b, vh, size))
+  const colH = () => [m.slice(0, half), m.slice(half)].map((c) => c.reduce((s, x) => s + x.h, 0) + 10 * Math.max(0, c.length - 1))
+  for (const [v, sz] of [[54, 9.5], [44, 9], [36, 8.5]] as const) {
+    if (Math.max(...colH()) <= area) break
+    vh = v
+    size = sz
+    m = spec.boxes.map((b) => measure(b, vh, size))
+  }
+  const cx = A4[0] / 2
+  const cy = areaTop + area / 2
+  const rx = Math.min((w.width - 2 * colW) / 2 - 18, 66)
+  const ry = 40
+  const placed: { x: number; y: number; h: number; side: 0 | 1; i: number }[] = []
+  cols.forEach((col, side) => {
+    const ms = m.slice(side ? half : 0, side ? undefined : half)
+    const total = colH()[side]
+    const gap = col.length > 1 ? Math.min(22, Math.max(10, (area - total + 10 * (col.length - 1)) / (col.length + 1))) : 0
+    let y = areaTop + Math.max(0, (area - (total - 10 * Math.max(0, col.length - 1) + gap * (col.length - 1))) / 2)
+    ms.forEach((mm, k) => {
+      placed.push({ x: side ? A4[0] - M - colW : M, y, h: mm.h, side: side as 0 | 1, i: (side ? half : 0) + k })
+      y += mm.h + gap
+    })
+  })
+  // connectors first, so the boxes and the bubble lie on top
+  for (const p of placed) {
+    const color = MM_COLORS[p.i % MM_COLORS.length]
+    const ex = p.side ? p.x : p.x + colW
+    const ey = p.y + 20
+    // start on the bubble's edge, in the direction of the box
+    const ang = Math.atan2((ey - cy) / ry, (ex - cx) / rx)
+    const sx = cx + rx * Math.cos(ang)
+    const sy = cy + ry * Math.sin(ang)
+    const mx = (sx + ex) / 2
+    svg(`M${sx} ${sy} C${mx} ${sy} ${mx} ${ey} ${ex} ${ey}`, { stroke: hex(color), width: 2 })
+    w.page.drawCircle({ x: ex, y: P(ey), size: 2.6, color: hex(color) })
+  }
+  for (const p of placed) {
+    const b = spec.boxes[p.i]
+    const mm = m[p.i]
+    const color = MM_COLORS[p.i % MM_COLORS.length]
+    svg(roundRect(p.x, p.y, colW, p.h, 8), { fill: rgb(1, 1, 1), stroke: hex(color), width: 1.4 })
+    w.page.drawCircle({ x: p.x + 15, y: P(p.y + 15), size: 8, color: hex(color) })
+    const num = String(p.i + 1)
+    w.page.drawText(num, { x: p.x + 15 - w.bold.widthOfTextAtSize(num, 9.5) / 2, y: P(p.y + 18.3), size: 9.5, font: w.bold, color: rgb(1, 1, 1) })
+    w.y = P(p.y + 8)
+    w.drawLines(mm.head, p.x + 30)
+    let y = Math.max(p.y + 32, H - w.y + 3)
+    if (mm.text.length) {
+      w.y = P(y)
+      w.drawLines(mm.text, p.x + 10, SOFT)
+      y = H - w.y + 4
+    }
+    if (mm.ex.length) {
+      const eh = w.height(mm.ex) + 8
+      svg(roundRect(p.x + 8, y, colW - 16, eh, 5), { fill: tint(color, 0.88) })
+      w.y = P(y + 3)
+      w.drawLines(mm.ex, p.x + 14)
+      y += eh + 4
+    }
+    if (mm.prims) {
+      drawVisual(w, mm.prims, p.x + 10, y + 2)
+      y += vh + 6
+    }
+    for (let l = 0; l < (b.lines ?? 0); l++) {
+      w.page.drawLine({ start: { x: p.x + 10, y: P(y + 14) }, end: { x: p.x + colW - 10, y: P(y + 14) }, thickness: 0.6, color: LINE })
+      y += 18
+    }
+  }
+  // the bubble
+  svg(`M${cx - rx} ${cy} A${rx} ${ry} 0 1 0 ${cx + rx} ${cy} A${rx} ${ry} 0 1 0 ${cx - rx} ${cy} Z`, { fill: rgb(1, 1, 1), stroke: INK, width: 2.4 })
+  const cl = w.layout(spec.center, w.bold, spec.center.length > 12 ? 12 : 15, rx * 2 - 22)
+  w.y = P(cy - w.height(cl) / 2)
+  for (const line of cl) {
+    const lw = line.runs.reduce((s, r) => s + ('w' in r ? r.w : 0), 0)
+    w.drawLines([line], cx - lw / 2)
+  }
+  if (spec.centerNote) {
+    const nl = w.layout(spec.centerNote, w.regular, 8.5, rx * 2)
+    w.y = P(cy + ry + 8)
+    for (const line of nl) {
+      const lw = line.runs.reduce((s, r) => s + ('w' in r ? r.w : 0), 0)
+      w.drawLines([line], cx - lw / 2, SOFT)
+    }
+  }
+
+  // bottom panels
+  panels.forEach((p, i) => {
+    const x = M + i * (PW + 12)
+    svg(roundRect(x, bottomTop, PW, p.h, 8), { fill: tint(p.color, 0.93), stroke: hex(p.color), width: 1.2 })
+    w.text(p.title, x + 12, { font: w.bold, size: 11, color: hex(p.color), y: P(bottomTop + 18) })
+    w.y = P(bottomTop + 24)
+    for (const l of p.itemLines) {
+      w.drawLines(l, x + 12)
+      if (p.answerLines) {
+        w.page.drawLine({ start: { x: x + 26, y: w.y - 12 }, end: { x: x + PW - 14, y: w.y - 12 }, thickness: 0.6, color: LINE })
+        w.y -= 20
+      } else w.y -= 3
     }
   })
-  if (card.figure) {
-    const fig = w.figure(card, inner, 170, false, 0)
-    const h = fig.h + 34
-    blocks.push({
-      h,
-      draw: (x, top) => {
-        w.page.drawRectangle({ x, y: top - h, width: colW, height: h, borderColor: LINE, borderWidth: 0.8 })
-        w.text('Figur', x + 10, { font: w.bold, size: 11, y: top - 20 })
-        w.y = top - 30
-        w.figure(card, inner, 170, false, x + 10).draw()
-      },
-    })
-  }
-  const top = w.y
-  const cols = [top, top]
-  for (const b of blocks) {
-    const c = cols[0] >= cols[1] ? 0 : 1
-    if (cols[c] - b.h < 150) continue // keep room for the bottom; boxes are capped at six, so this is rare
-    b.draw(M + c * (colW + GAP), cols[c])
-    cols[c] -= b.h + GAP
-  }
-  w.y = Math.min(cols[0], cols[1]) - 2
+  if (spec.facit)
+    w.page.drawText(spec.facit, { x: A4[0] - M, y: 46, size: 8.5, font: w.regular, color: SOFT, rotate: degrees(180) })
+}
 
-  // typical mistakes
-  const pit = card.pitfalls.map((p) => w.layout(`•  ${p}`, w.regular, 9.5, w.width - 34))
-  const ph = pit.reduce((h, l) => h + w.height(l) + 2, 0) + 30
-  w.page.drawRectangle({ x: M, y: w.y - ph, width: w.width, height: ph, borderColor: rgb(0.71, 0.22, 0.17), borderWidth: 1 })
-  w.text('Pas på', M + 12, { font: w.bold, size: 11, color: rgb(0.71, 0.22, 0.17), y: w.y - 17 })
-  w.y -= 26
-  for (const l of pit) {
-    w.drawLines(l, M + 14)
-    w.y -= 2
+/** Draws a small drawing (see visuals.ts) with its top-left corner at x, top (top-down). */
+function drawVisual(w: Writer, prims: VPrim[], x: number, top: number) {
+  const H = A4[1]
+  for (const p of prims) {
+    if (p.k === 'path')
+      w.page.drawSvgPath(p.d, {
+        x,
+        y: H - top,
+        color: p.fill && p.fill !== 'none' ? hex(p.fill) : undefined,
+        borderColor: p.stroke ? hex(p.stroke) : undefined,
+        borderWidth: p.stroke ? (p.w ?? 1) : undefined,
+        borderDashArray: p.dash ? [3, 2] : undefined,
+      })
+    else {
+      const font = p.bold ? w.bold : w.regular
+      const s = p.s.replace(/−/g, '-')
+      const tw = font.widthOfTextAtSize(s, p.size)
+      const dx = p.anchor === 'end' ? -tw : p.anchor === 'start' ? 0 : -tw / 2
+      w.page.drawText(s, { x: x + p.x + dx, y: H - top - p.y, size: p.size, font, color: hex(p.fill ?? VC.ink) })
+    }
   }
-  w.y -= 14
+}
 
-  // try it yourself, answers upside down at the bottom
-  w.text('Prøv selv', M, { font: w.bold, size: 11 })
-  w.y -= 16
-  card.tryIt.forEach((t, i) => {
-    const q = w.layout(`${i + 1})  ${t.question}`, w.regular, 10, w.width - 10)
-    w.drawLines(q, M)
-    w.text('Svar:', M + 18, { size: 9.5, color: SOFT, y: w.y - 12 })
-    w.hline(w.y - 14, M + 48, M + 300, LINE, 0.6)
-    w.y -= 24
-  })
-  const facit = `Facit: ${card.tryIt.map((t, i) => `${i + 1}) ${t.answer}`).join('   ')}`
-  const fs = 8.5
-  w.page.drawText(facit.replace(/\\frac\{(\d+)\}\{(\d+)\}/g, '$1/$2').replace(/\^2/g, '²').replace(/\^3/g, '³'), {
-    x: A4[0] - M,
-    y: 46,
-    size: fs,
-    font: w.regular,
-    color: SOFT,
-    rotate: degrees(180),
+const plainFacit = (s: string) => s.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g, '$1/$2').replace(/\^2/g, '²').replace(/\^3/g, '³').replace(/\\cdot/g, '·')
+
+/** 5. Tankekort: one topic on one A4 page in the mind-map style, for the students. */
+export async function cardPdf(card: Card, fonts: FontBytes): Promise<Uint8Array> {
+  const w = await open(fonts, `Tankekort – ${card.title}`)
+  mindMapPage(w, {
+    title: card.title,
+    label: `Tankekort · ${levelLabel(card)}`,
+    intro: card.definition,
+    introFigure: card.figure ? card : null,
+    center: card.title,
+    centerNote: card.keywords.length ? card.keywords.join(' · ') : undefined,
+    boxes: card.boxes.map((b) => ({ heading: b.heading, text: b.text, example: b.example, visual: b.visual })),
+    bottom: [
+      { title: 'Pas på', color: '#c2413a', items: card.pitfalls },
+      { title: 'Prøv selv', color: '#2f6fb3', items: card.tryIt.map((t) => t.question), answerLines: true },
+    ],
+    facit: `Facit: ${card.tryIt.map((t, i) => `${i + 1}) ${plainFacit(t.answer)}`).join('   ')}`,
   })
   w.footer(card.title, 'Tankekort')
+  return w.pdf.save()
+}
+
+/** 6. Visual task sheets: each task on its own page in the mind-map style. */
+export async function visualTasksPdf(
+  title: string,
+  tasks: { task: Task; remember?: { heading: string; text: string; example: string; visual?: Visual } }[],
+  fonts: FontBytes,
+): Promise<Uint8Array> {
+  const w = await open(fonts, title)
+  tasks.forEach(({ task, remember }, i) => {
+    if (i > 0) w.newPage()
+    const boxes: MMBox[] = task.parts.map((p, j) => ({
+      heading: task.parts.length > 1 ? `Delopgave ${String.fromCharCode(97 + j)}` : 'Opgaven',
+      text: p.question,
+      lines: 3,
+    }))
+    if (remember) boxes.push({ heading: `Husk: ${remember.heading}`, text: remember.text, example: remember.example, visual: remember.visual })
+    mindMapPage(w, {
+      title: task.title,
+      label: `${levelLabel(task)} · ${task.topic} · ${taskPoints(task)} point`,
+      intro: task.intro || undefined,
+      introFigure: task.figure ? task : null,
+      center: task.topic,
+      centerNote: `Opgave ${i + 1} af ${tasks.length}`,
+      boxes,
+      bottom: [{ title: 'Mine mellemregninger', color: '#6b7785', items: ['', ''], answerLines: true }],
+    })
+  })
+  w.footer(title, 'Opgaveark')
   return w.pdf.save()
 }
 

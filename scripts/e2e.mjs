@@ -640,24 +640,43 @@ try {
   await clickText('Lav tankekort')
   await waitText('Gem tankekortet i banken')
   const cardNote = await page.$eval('section[aria-label="Nyt tankekort"] .notice', (x) => x.textContent)
-  const boxes = await page.$$eval('.tcard-box', (x) => x.length)
-  await shot('21-tankekort')
+  const boxes = await page.$$eval('.mm-box', (x) => x.length)
+  const visuals = await page.$$eval('.mm-box .mm-visual svg', (x) => x.length)
+  const linesDrawn = await page.$$eval('.mm-lines path', (x) => x.length)
+  if (process.env.SHOTS) await (await page.$('.mm')).screenshot({ path: `${OUT}/21-tankekort.png` })
   await clickText('Gem tankekortet i banken')
   await waitText('Download PDF')
   const cardFile = await downloadOne('Download PDF', 'Tankekort', '.pdf')
   const cardText = execFileSync('pdftotext', ['-layout', cardFile, '-']).toString()
   check(
     'Tankekort: AI laver det, tallene regnes efter, og det kan hentes som PDF',
-    cardNote.includes('regnet efter og stemmer') && boxes >= 4 && cardText.includes('Pas på') && cardText.includes('Prøv selv') && cardText.includes('6. klasse'),
+    cardNote.includes('regnet efter og stemmer') && boxes >= 4 && visuals >= 2 && linesDrawn === boxes && cardText.includes('Pas på') && cardText.includes('Prøv selv') && cardText.includes('6. klasse'),
     cardNote,
   )
   await clickText('▶ Vis på tavlen')
-  await page.waitForSelector('.tcard.big')
+  await page.waitForSelector('.mm.big')
   await clickText('← Tilbage')
   await waitText('Download PDF')
   await go(`/timen?kort&niveau=6&emne=${encodeURIComponent(firstTopic)}`)
   await waitText('Åbn det eksisterende tankekort')
   check('Et gemt tankekort findes igen, i stedet for at blive lavet forfra', true)
+
+  // ---- visual task sheets: a few tasks in the tankekort layout
+  await go('/timen?visuel')
+  await waitText('Vælg op til 4 opgaver')
+  await page.select('select[aria-label="Klassetrin"]', '5')
+  await page.waitForSelector('.mm .mm-bubble')
+  await sleep(500)
+  const sheets = await page.$$eval('.mm', (x) => x.length)
+  const sheetLines = await page.$$eval('.mm .mm-lines path', (x) => x.length)
+  if (process.env.SHOTS) await (await page.$('.mm')).screenshot({ path: `${OUT}/22-visuelle-opgaver.png` })
+  const vt = await downloadOne('Download PDF', 'Opgaveark', '.pdf')
+  const vtText = execFileSync('pdftotext', ['-layout', vt, '-']).toString()
+  check('Visuelle opgaver: opgaver vist som tankekort, som PDF', sheets === 2 && sheetLines > 0 && vtText.includes('Opgaveark') && /Delopgave|Opgaven/.test(vtText), `${sheets} ark`)
+  await clickText('▶ Vis på tavlen')
+  await page.waitForSelector('.board .mm.big')
+  check('Visuelle opgaver kan vises på tavlen', true)
+  await page.goBack()
 
   // ---- leave the page while tasks are being written, come back later
   await go('/generer')
